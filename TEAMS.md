@@ -6,7 +6,7 @@
 
 - Tên nhóm: Blue
 - Lớp: L3A
-- Track: A
+- Track: E
 - Link repo: https://github.com/lytrann236/K5-Day15-L3A-Blue
 
 | STT | Họ và tên | Mã học viên | Vai trò | Phần việc chính |
