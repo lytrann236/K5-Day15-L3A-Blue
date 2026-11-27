@@ -108,14 +108,17 @@ Nhóm dùng stack khác (Node, Streamlit, notebook…): sửa hàm `run_app()` t
 
 | Thành phần | Thật / Giả | Ghi chú |
 |---|---|---|
-| Lời gọi AI ở quyết định trung tâm | **Thật** (bắt buộc từ CP3) | Model: ____ |
-|  |  |  |
+| Lời gọi AI ở quyết định trung tâm | **Thật** (bắt buộc từ CP3) | Model: `glm-5.2` qua endpoint Anthropic-compatible (`https://api.vietapi.tech`); token lấy từ `usage` của API, không ước lượng — xem `codebase/ai.py` |
+| Dữ liệu thị trường (giá 24h, Fear & Greed, funding, nến 30 ngày) | **Thật** | Gọi API công khai bằng `urllib` (Binance + Alternative.me) khi câu **không** có mục "Dữ liệu:"; dữ liệu trong câu luôn được ưu tiên — xem `codebase/tools.py` |
+| Công cụ định lượng (VaR 95% 1 ngày, Max drawdown 30 ngày) | **Thật** | Tính bằng code từ nến Binance; là **số phụ** trong lý do, không đổi mức rủi ro (7 cờ giữ nguyên từ CP2) |
+| Bộ câu thử 26 câu | **Giả định một phần** | 9/26 câu có nguồn thật (`nguoi_dung` 6 · `data_that` 3), 17/26 là `tu_viet` — ghi rõ trong `data/DATA_CARD.md` |
+| Số người dùng trong bảng chi phí | **Ước tính** | 3 kịch bản 300/700/1.000 người, nguồn ghi trong `cost/personas.yaml`; chi phí đo trên lượt mô phỏng thật |
 
 ## Dùng AI vào việc gì
 
 2–3 dòng (bắt buộc): nhóm dùng công cụ AI nào để làm gì, người kiểm lại phần nào. Chi tiết: [docs/ai-usage.md](docs/ai-usage.md). Coding agent đọc [AGENTS.md](AGENTS.md).
 
-____
+Nhóm dùng **Claude (coding agent)** để viết và sửa phần lặp của bản chạy thử (`codebase/ai.py`, `tools.py`, `agent.py`), soạn bộ câu thử + bộ chấm (`eval/`), và đọc log trace để tìm câu lỗi; nhóm dùng **mô hình `glm-5.2`** ở bước quyết định trung tâm (xếp mức rủi ro + viết lý do dẫn số). Mỗi phần AI sinh ra đều do thành viên phụ trách **đọc lại và kiểm chứng bằng lệnh thật** (`python run.py check`, `python -m unittest discover -s tests`, `python run.py score eval/run-N.csv`); nhóm **không** để AI sửa cột `expected` của bộ câu thử và không tự khẳng định nguồn bằng chứng nào chưa được xác nhận. Chi tiết từng dòng: [docs/ai-usage.md](docs/ai-usage.md).
 
 ## File mẫu — điền ở bước nào
 
@@ -147,5 +150,5 @@ ____
 | 4 | Bản chạy thử làm trọn lát cắt | `codebase/` · lệnh ở mục "Lệnh" |
 | 5 | Định nghĩa "tốt" + bộ câu thử | `data/DATA_CARD.md` · `eval/` |
 | 6 | Mô phỏng chi phí khi dùng thật | `cost/` |
-| 7 | Slide + demo + video dự phòng | `demo-slides.pdf` ở thư mục gốc · link video: ____ |
+| 7 | Slide + demo + video dự phòng | `demo-slides.pdf` ở thư mục gốc · link video: **chưa quay** (cần màn hình thật để ghi thao tác chạy `python run.py`; nhóm ghi rõ phần này chưa làm được, không dùng video dựng sẵn) |
 | + | *Bonus:* người dùng thử | `validation/log.md` |
