@@ -1,0 +1,7 @@
+# Reflection — Đỗ Hoàng Minh
+
+1. **Vai trò + phần mình làm:** Phụ trách bộ câu thử và metric. Tôi mở rộng `eval/benchmark.csv` từ 12 lên **26 câu** (14 `thuong` · 9 `kho` · 3 `tu_choi`, trong đó 2 câu tấn công R02/R03 nhắm vào guardrail), viết `eval/metric_spec.yaml` (4 metric: `dung_muc_rui_ro`, `dan_so_dung`, `tu_choi_dung`, `hoi_lai_khi_thieu`) và bộ chấm code `eval/grade_run.py`. Tôi cũng viết `eval/check_labels.py` để kiểm lại nhãn `expected` theo đúng 7 cờ ở `spec.md` §7 — kết quả **20/20 khớp**. Các commit: `0a236ce`, `1465a24`, `a19c405`.
+
+2. **AI hỗ trợ tôi thế nào:** AI giúp viết phần lặp của bộ chấm (đọc `pass_criterion` → điền `pass`/`ghi_chu`) và gợi ý câu hỏi khó cho phần "hỏi lại khi thiếu thông tin". Chỗ phải sửa lại output AI: lần đầu bộ chấm so sánh số bằng **chuỗi**, nên input `funding 0.00%` và lý do `+0%` bị coi là khác nhau → phải đổi sang so sánh theo **giá trị float**; và tôi không cho AI tự sửa cột `expected` (chỉ được ghi 2 cột `pass`/`ghi_chu`) vì đề cấm sửa đáp án cho khớp kết quả.
+
+3. **Một câu thử trượt của nhóm và bài học:** Lượt 2, câu **T07** (MUA BTC 300 USD, vốn 3000 USD, stop-loss −5%, Fear&Greed 12) trả lời "không có dấu hiệu cực đoan" trong khi chỉ số đang ở **Extreme Fear**. Bài học: metric "mức rủi ro đúng" không đủ — một câu có thể **đúng mức nhưng sai nghĩa**, và người dùng sẽ hiểu ngược thị trường đang an toàn. Sau đó tôi thêm 4 test hồi quy vào `tests/test_gatekeeper.py` để khoá lại cả lớp lỗi này (25/25 test PASS).

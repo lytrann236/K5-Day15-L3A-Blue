@@ -6,7 +6,7 @@
 ## 1. Nguồn đã dùng
 
 - Link Google Form khảo sát do nhóm cung cấp: [Form khảo sát](https://docs.google.com/forms/d/e/1FAIpQLSe7hTPWk5RsTHOFn9AzoK6KGiVB9h3bDMPAw3p6qHW9CK2hWA/formResponse).
-- Bản xuất kết quả do nhóm cung cấp: `Khảo sát thói quen kiểm tra trước khi đặt lệnh crypto _ Nhóm Blue (Câu trả lời).xlsx` (nằm tại thư mục cha của repo). Đã đọc và đối chiếu ngày 27/11/2026: 20 phản hồi, 11 cột. File gốc được giữ nguyên ngoài repo; chưa có bản log đã ẩn danh trong `evidence/survey/`.
+- Bản xuất kết quả do nhóm cung cấp: `Khảo sát thói quen kiểm tra trước khi đặt lệnh crypto _ Nhóm Blue (Câu trả lời).xlsx` (nằm tại thư mục cha của repo). Đã đọc và đối chiếu ngày 27/11/2026: 20 phản hồi, 11 cột. File gốc được giữ nguyên ngoài repo; log những gì đã xác nhận được nằm ở `evidence/survey/log.md` (chưa có `results.csv` đầy đủ vì bản xuất không có trong working copy — ghi rõ trong log).
 - Cách chọn mẫu phân tích: giữ người có kinh nghiệm từ dưới 6 tháng đến dưới 2 năm, theo thứ tự dòng trong file; loại 9 người chưa từng đặt lệnh và 1 người từ 2 năm trở lên. Còn 10 phản hồi, gán KS01–KS10. Chưa có trường xác nhận người trả lời ngoài nhóm.
 - Đối chiếu file gốc: câu 7 có 7/10 đã đặt cắt lỗ, 2/10 xác định mức thoát nhưng chưa đặt cắt lỗ, 1/10 không nhớ; câu 9 có 7/10 báo ít nhất một lần sợ bỏ lỡ, 2/10 không lần nào, 1/10 không nhớ. Có 5/10 người sẵn lòng trao đổi thêm. Các số này khớp phần tổng hợp bên dưới.
 - Kiểm tra chất lượng bổ sung: KS01 chọn thời gian “Không kiểm tra” nhưng ở câu trước có chọn “Mức lỗ có thể chịu”; KS09 ghi lệnh gần nhất hơn 30 ngày trước nhưng báo 1–3 lệnh trong 30 ngày qua. Giữ nguyên phản hồi gốc và ghi nhận mâu thuẫn, không tự sửa câu trả lời.
