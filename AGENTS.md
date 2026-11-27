@@ -40,6 +40,6 @@ Khung chỉ dùng thư viện chuẩn của Python. Thêm thư viện thì ghi v
 
 ## Quy ước của nhóm
 
-- Ngôn ngữ trả lời người dùng: __
-- Phong cách code / đặt tên: __
-- Ai duyệt thay đổi do agent tạo trước khi commit: __
+- Ngôn ngữ trả lời người dùng: **tiếng Việt** (cả trong output của hệ thống và tài liệu nộp bài; tên hàm/biến vẫn dùng tiếng Anh)
+- Phong cách code / đặt tên: **Python stdlib only**, không thêm dependency; hàm/biến `snake_case`, hằng `UPPER_CASE`; comment + docstring tiếng Việt ngắn gọn; mỗi hàm một việc, không dùng class nếu không cần
+- Ai duyệt thay đổi do agent tạo trước khi commit: **Trần Thị Lý (đội trưởng)** — khi làm bài không có mặt để duyệt từng dòng, nên agent **tự kiểm bằng lệnh thật** (`python run.py check`, `python -m unittest discover -s tests`, `python run.py score eval/run-N.csv`) và **tách từng phần thành commit riêng** để nhóm rà lại được; không tự sửa cột `expected` / `pass` của file lượt đã chạy ngoài 2 cột cho phép
