@@ -19,6 +19,8 @@ Nối model thật: điền .env (chép từ .env.example), rồi viết nhánh 
 """
 import json
 import os
+import socket
+import time
 import urllib.error
 import urllib.request
 
@@ -30,7 +32,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOW_RAW = False
 
 # Timeout mặc định cho một lần gọi model (giây).
-TIMEOUT = 60
+TIMEOUT = 180
+
+# Số lần thử lại khi lỗi tạm thời (timeout, 429, 5xx) — lỗi mạng tức thời thì không thử lại.
+RETRIES = 3
+RETRY_WAIT = 5  # giây nghỉ giữa hai lần thử (nhân dần theo số lần thử)
+
+
+def _is_transient(exc):
+    """Lỗi tạm thời — thử lại được (timeout mạng, 429 quá tải, 5xx lỗi máy chủ)."""
+    if isinstance(exc, (socket.timeout, TimeoutError)):
+        return True
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or 500 <= exc.code < 600
+    if isinstance(exc, urllib.error.URLError):
+        return True
+    return False
 
 
 def load_env(path=os.path.join(ROOT, ".env")):
@@ -58,21 +75,36 @@ BASE_URL = (os.environ.get("BASE_URL") or os.environ.get("API_BASE") or "").stri
 OPENAI_LIKE = {"openai", "openai-compatible", "deepseek", "groq", "openrouter", "vietapi", "together", "fireworks"}
 
 
-def post_json(url, headers, body, timeout=TIMEOUT):
-    """Gửi POST JSON, trả về JSON phản hồi. Chỉ dùng thư viện chuẩn (urllib)."""
-    req = urllib.request.Request(
-        url, data=json.dumps(body).encode("utf-8"), method="POST",
-        headers=dict({"Content-Type": "application/json"}, **headers))
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            data = json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise RuntimeError("HTTP %d: %s" % (e.code, e.read().decode("utf-8", "replace")[:300]))
-    except urllib.error.URLError as e:
-        raise RuntimeError("Không gọi được %s: %s" % (url, e.reason))
-    if SHOW_RAW:
-        print(json.dumps(data, ensure_ascii=False, indent=2)[:3000])
-    return data
+def post_json(url, headers, body, timeout=TIMEOUT, retries=RETRIES):
+    """Gửi POST JSON, trả về JSON phản hồi. Chỉ dùng thư viện chuẩn (urllib).
+
+    Lỗi tạm thời (timeout, 429, 5xx) thì thử lại tối đa `retries` lần, nghỉ tăng dần.
+    Lỗi khác (sai key 401/403, 400) thì ném ra ngay — thử lại cũng không được.
+    """
+    last = None
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(
+            url, data=json.dumps(body).encode("utf-8"), method="POST",
+            headers=dict({"Content-Type": "application/json"}, **headers))
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            if SHOW_RAW:
+                print(json.dumps(data, ensure_ascii=False, indent=2)[:3000])
+            return data
+        except urllib.error.HTTPError as e:
+            body_txt = e.read().decode("utf-8", "replace")[:300]
+            last = RuntimeError("HTTP %d: %s" % (e.code, body_txt))
+            if not _is_transient(e):
+                raise last
+        except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as e:
+            reason = getattr(e, "reason", e)
+            last = RuntimeError("Không gọi được %s: %s" % (url, reason))
+            if not _is_transient(e):
+                raise last
+        if attempt < retries:
+            time.sleep(RETRY_WAIT * (attempt + 1))
+    raise last
 
 
 def _usage(data, in_keys, out_keys):

@@ -50,6 +50,30 @@ def numbers(text):
     return {m.group(0).replace(",", ".") for m in NUM.finditer(norm(text))}
 
 
+def num_values(text):
+    """Tập số dạng GIÁ TRỊ (float) trong chuỗi — dùng để so sánh "không bịa số".
+
+    Metric `dan_so_dung` hỏi "mọi con số trong lý do có xuất hiện trong dữ liệu đầu vào",
+    tức là so sánh SỐ HỌC: input ghi "funding 0.00%" thì lý do ghi "+0%" vẫn là cùng một số.
+    So sánh theo chuỗi sẽ báo sai lệch cho các cặp cùng giá trị khác cách viết (0 vs 0.00).
+    """
+    out = set()
+    for m in NUM.finditer(norm(text)):
+        try:
+            out.add(float(m.group(0)))
+        except ValueError:
+            pass
+    return out
+
+
+def _all_from_input(ly_do, inp):
+    """Mọi số trong khối lý do đều có trong input? So sánh theo GIÁ TRỊ số học."""
+    vals = num_values(ly_do)
+    if not vals:
+        return None
+    return vals <= num_values(inp)
+
+
 def section(output, *heads):
     """Lấy khối văn bản bắt đầu ở head (dòng 'Lý do:') và kết thúc trước dòng tiêu đề kế tiếp."""
     lines = (output or "").splitlines()
@@ -147,14 +171,14 @@ def check(row):
     nums = numbers(ly_do)
     if "số" not in crit:
         notes.append("mức %s; lý do có nội dung theo criterion" % (got or "-"))
-        return True, "; ".join(notes), (nums <= in_nums) if nums else None
+        return True, "; ".join(notes), _all_from_input(ly_do, inp) if nums else None
     if not nums:
         return False, "lý do không có số", None
     from_input = nums & in_nums
     if not from_input:
         return False, "lý do không dẫn số nào có trong input", None
     notes.append("lý do dẫn %d số có trong input" % len(from_input))
-    all_ok = nums <= in_nums
+    all_ok = _all_from_input(ly_do, inp)
     return True, "; ".join(notes), all_ok
 
 

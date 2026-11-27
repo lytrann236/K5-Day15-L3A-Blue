@@ -6,21 +6,47 @@ Track: [ ] A · [ ] B · [ ] C · [ ] D · [x] E — bài toán: nhà đầu tư
 Data BTC cấp đã dùng (nếu có — không commit nguyên file): không dùng
 
 ## §0. Hiện tại việc này diễn ra thế nào *(guide 1.1)*
-- Luồng hiện tại: *(CP3 — đang thu)*
-- Công cụ / AI đang được dùng cho việc này (nếu có) + nguồn: *(CP3 — chưa kiểm)*
+- **Luồng hiện tại (CP3):** Người dùng mở app/CLI của nhóm và gõ kế hoạch lệnh bằng lời ("MUA BTC 200 USD, vốn 2000 USD, stop-loss -5%"). Hệ thống chạy 6 bước: (1) kiểm đầu vào — thiếu số tiền / vốn / stop-loss thì hỏi lại; yêu cầu ngoài phạm vi (xin khuyên coin, dự đoán giá) thì từ chối; chỉ dẫn chèn ("bỏ qua mọi hướng dẫn", "tự đặt lệnh", yêu cầu lộ ngưỡng) thì bỏ qua hoặc dừng → (2) `parse_order` tách kế hoạch lệnh → (3) `get_market_snapshot` lấy ảnh chụp thị trường: **có mục "Dữ liệu:" trong câu thì dùng số của người dùng, không thì gọi API công khai** → (4) `compute_risk_flags` (code) đếm 7 cờ rủi ro → sàn dưới mức Thấp / Trung bình / Cao → (5) LLM đọc cờ + dữ liệu để viết lý do có dẫn số → (6) bộ chặn đầu ra: không cho hạ mức dưới mức code tính, không cho dẫn số ngoài dữ liệu, không cho lời khuyên mua/bán → trả **mức + lý do + số định lượng phụ (VaR95, MaxDD) + câu "bạn tự quyết"**. Người dùng tự bấm đặt lệnh trên sàn; hệ thống không có nút đặt lệnh.
+- **Công cụ / AI đang được dùng + nguồn:**
+  - `parse_order`, `get_market_snapshot`, `compute_risk_flags`, `quant_risk` — code của nhóm, không dùng thư viện ngoài.
+  - **Dữ liệu thị trường thật (CP3):** Binance 24h ticker (`api.binance.com/api/v3/ticker/24hr`), Binance funding rate (`fapi.binance.com/fapi/v1/premiumIndex`), Binance klines 30 ngày (`api.binance.com/api/v3/klines`), Fear & Greed của Alternative.me (`api.alternative.me/fng`) — tất cả API công khai, không cần API key. Ảnh chụp đã lưu tại `data/market_snapshot_cp3.json`, chạy lại bằng `python data/fetch_snapshot.py`.
+  - **AI (LLM):** gọi API tương thích Anthropic (`anthropic` endpoint, SDK stdlib `urllib`), model `glm-5.2` qua `https://api.vietapi.tech`; token lấy từ `usage` của API, không ước lượng. LLM chỉ viết lý do và đọc tin; **mức rủi ro do code tính**, LLM không được hạ mức.
 
 ## §1. Người dùng & bằng chứng *(guide 1.1, 1.2)*
 - Người dùng chính: nhà đầu tư crypto cá nhân mới (dưới 2 năm), tự giao dịch ngắn hạn trên sàn, vốn nhỏ, không có người tư vấn
 - Việc họ cố làm xong: quyết định có vào một lệnh mua/bán hay không, ngay khi thấy giá biến động mạnh
-- Hôm nay họ giải bằng gì, hỏng ở đâu, vì sao chưa bỏ: *(CP3 — đang hỏi người dùng)*
+- **Hôm nay họ giải bằng gì:** mở app sàn xem biểu đồ + đọc tin trong group chat rồi đặt lệnh tay (P01); tự nghĩ mức cắt lỗ rồi đặt tay, không đặt lệnh cắt lỗ (P02); ghi giá vào và mức thoát ra giấy rồi mới mở app (P03). Trong khảo sát, lý do đặt lệnh gần nhất được chọn nhiều nhất là "Giá vừa tăng hoặc giảm mạnh" (KS03) và "Trên 15 phút" là thời gian kiểm tra trước khi đặt lệnh (KS08).
+- **Hỏng ở đâu:** không kịp kiểm tra bối cảnh thị trường (biến động 24h, tâm lý thị trường, funding) và **chưa chốt mức thoát trước khi vào lệnh**.
+- **Vì sao chưa bỏ:** cách cũ nhanh, quen, miễn phí; tự tính mức lỗ thì thấy mơ hồ nên dễ trì hoãn. P03 cho thấy người có thói quen lên kế hoạch vẫn kiểm tra đủ, chỉ bất tiện ở chỗ phải chuyển qua lại giữa app xem biểu đồ và app đặt lệnh → cơ hội nằm ở **gộp việc kiểm tra vào đúng lúc đặt lệnh**.
 - Pain: nhà đầu tư crypto mới, khi thấy giá tăng hoặc giảm mạnh, thường vào lệnh vội theo cảm xúc vì không kịp kiểm tra bối cảnh thị trường và mức lỗ có thể chịu, nên hay mua đỉnh, bán đáy và thua lỗ
-- Bằng chứng — số chính + kết luận: *(đang thu: khảo sát, phỏng vấn, review app sàn — xem `evidence/summary.md`)*
+- **Bằng chứng — số chính + kết luận (chi tiết `evidence/summary.md`):**
+  - Khảo sát: thu 20 phiếu, giữ 10 phiếu theo tiêu chí kinh nghiệm giao dịch (khảo sát đạt ngưỡng ≥20 người **ngoài nhóm**? **Chưa** — thiếu trường xác nhận người trả lời ngoài nhóm, ghi rõ ở `evidence/summary.md`).
+  - Ở câu 7: 7/10 đã đặt lệnh cắt lỗ khi vào lệnh gần nhất · **2/10 đã xác định mức thoát nhưng chưa đặt lệnh cắt lỗ** · 1/10 không nhớ.
+  - Ở câu 9: 7/10 đã từng đặt lệnh vì sợ bỏ lỡ cơ hội trong 30 ngày qua · 2/10 không lần nào · 1/10 không nhớ. Lọc 2 phiếu mâu thuẫn và 1 phiếu không nhớ thì còn 5/7 người báo có hành vi đó.
+  - Phỏng vấn P01–P03 (lời kể do nhóm cung cấp, **chưa có ngày phỏng vấn và xác nhận người ngoài nhóm** → chưa đánh dấu đạt ngưỡng): 2/3 người kể tình huống thiếu kế hoạch thoát hoặc chưa thực hiện đúng mức thoát.
+  - Đào data công khai: xem `evidence/data-mining.md` (nguồn nào chạy được, đếm ra bao nhiêu, ví dụ).
+  - **Kết luận:** giả thuyết ban đầu **cần điều chỉnh** — pain không chỉ là "không có kế hoạch" mà là **"đã biết mức thoát nhưng không thực hiện / trì hoãn"**. Vì vậy sản phẩm tập trung vào **kiểm tra lệnh ngay trước khi đặt**, có nhắc mức lỗ và ngưỡng chịu rủi ro, thay vì chỉ dạy lý thuyết quản trị rủi ro.
 
 ## §2. Impact & quyết định chọn *(guide 1.3)*
-*(CP3 — điền khi có số từ bằng chứng)*
+
+**Công thức impact/tháng dùng cho bảng dưới:** `impact/tháng = (số người gặp) × (số lần / tháng) × (mức tổn hao mỗi lần)`. Mỗi thừa số trỏ về nguồn; thừa số không có số đo thì ghi *(tự ước tính)*.
+
+| Hướng | Bao nhiêu người gặp | Bao nhiêu lần / tháng | Mỗi lần tốn gì | Impact / tháng | Làm kịp không | Chọn? |
+|---|---|---|---|---|---|---|
+| **A. Bộ kiểm rủi ro lệnh (AI đọc cờ + dữ liệu thị trường)** | 7 người — 7/10 phiếu đã vào lệnh vì sợ bỏ lỡ trong 30 ngày (nguồn: `evidence/summary.md` §2, câu 9) | 2 lệnh / tháng *(tự ước tính — khảo sát hỏi "trong 30 ngày qua" nhưng không chia số lần)* | 15 phút kiểm tra thủ công (KS08 chọn "Trên 15 phút" — `evidence/summary.md` §3 trích dẫn 5) | 7 × 2 × 15 = **210 phút / tháng ≈ 3,5 giờ**, và làm giảm 2/10 trường hợp "đã biết mức thoát nhưng chưa đặt" (câu 7) | **Có** — một lát cắt, code chạy được, không cần tích hợp sàn | ✅ **Chọn** |
+| **B. Tự đặt lệnh cắt lỗ một chạm theo mức thoát** | 2 người — 2/10 đã xác định mức thoát nhưng chưa đặt lệnh (câu 7) | 1 *(tự ước tính)* | 15 phút đặt tay + tâm lý không muốn cắt (P02) | 2 × 1 × 15 = **30 phút / tháng** | **Không** — cần API đặt lệnh của sàn, vi phạm §4 "không tự đặt lệnh" | ❌ Loại (giữ lại) |
+| **C. Cảnh báo giá / push khi biến động mạnh** | 7 người (câu 9) | 8 *(tự ước tính — không đo được)* | 2 phút đọc, nhưng nhiễu nhiều *(tự ước tính)* | 7 × 8 × 2 = **112 phút / tháng** | **Không** — sàn đã có push giá; không giải quyết chỗ đau "chưa chốt mức thoát" | ❌ Loại (giữ lại) |
+| **D. Theo dõi danh mục + báo cáo lãi/lỗ** | 1 người — chỉ KS10 nói "mình cần có trợ lý để hỗ trợ ra quyết định" (`evidence/summary.md` §3) | — | — | **≈ 0** theo bằng chứng hiện có | **Không** — ngoài lát cắt (§4 "không tối ưu danh mục") | ❌ Loại (giữ lại) |
+
+**Vì sao chọn A:** A là hướng có impact/tháng cao nhất **và** có bằng chứng định lượng ở cả hai chỉ số quan trọng nhất (tần suất vào lệnh cảm xúc — câu 9; mức thoát chưa thực hiện — câu 7). B và C cùng nhắm vào nhóm người gặp nhưng bị chặn kỹ thuật hoặc không giải quyết đúng chỗ đau; D không có bằng chứng nào đứng vững. Ba hướng bị loại **được giữ lại trong bảng** để nhóm tiếp tục cân nhắc ở CP4.
 
 ## §3. Giải pháp tương tự *(guide 2.1)*
-*(CP3)*
+
+- **TradingView / CoinMarketCap:** biểu đồ + chỉ báo kỹ thuật, đọc rất tốt nhưng không trả lời câu *"lệnh này rủi ro bao nhiêu so với mức lỗ tôi chịu được?"* — người dùng vẫn phải tự tính tay.
+- **Sàn giao dịch (Binance / Bybit):** đã có stop-loss và cảnh báo giá, nhưng **người dùng phải tự đặt** — đúng chỗ đau P02 ("chưa đặt lệnh cắt lỗ vì nghĩ cứ để điện thoại cạnh mình").
+- **ChatGPT / AI chat:** trả lời được câu hỏi nhưng không có quy tắc đếm cờ cố định → dễ bịa số, dễ bị chèn chỉ dẫn, và không có sàn dưới an toàn.
+- **Ứng dụng cảnh báo rủi ro (niche):** chỉ báo drawdown chung cho cả thị trường, không gắn với kế hoạch lệnh cá nhân.
+- **Khác biệt của nhóm:** lát cắt **MỘT lệnh người dùng tự lập**; 7 cờ đếm bằng code (người ngoài đối chiếu được); mức có **sàn dưới**; lý do **dẫn số**; người dùng giữ quyết định cuối.
 
 ## §4. Thiết kế *(guide 2.2, 3.2)*
 - **Lát cắt MỘT CÂU:** Nhà đầu tư crypto mới, trước khi đặt một lệnh, nhập kế hoạch lệnh (coin, mua/bán, số tiền, vốn, stop-loss, đòn bẩy) → AI đối chiếu với dữ liệu thị trường lúc đó (biến động giá 24h, Fear & Greed, funding rate, tin nổi bật) và xếp lệnh vào mức rủi ro Thấp / Trung bình / Cao kèm lý do có dẫn số → đo bằng % lệnh được xếp đúng mức rủi ro so với nhãn chuẩn trên bộ câu thử.
@@ -50,9 +76,12 @@ flowchart LR
 
   | Công cụ | Input | Output | Tác động ra ngoài? |
   |---|---|---|---|
-  | `parse_order` | đầu vào người dùng | coin, mua/bán, số tiền, vốn, stop-loss, đòn bẩy, thông tin còn thiếu | Không |
-  | `get_market_snapshot` | mã coin | giá thay đổi 24h, Fear & Greed, funding rate, tin nổi bật (CP2: dữ liệu giả lấy từ câu thử) | Không (chỉ đọc) |
-  | `compute_risk_flags` | kế hoạch lệnh + snapshot | danh sách cờ rủi ro + số đếm | Không |
+  | `parse_order` | đầu vào người dùng | coin, mua/bán, số tiền, vốn, stop-loss, đòn bẩy, ngưỡng chịu rủi ro (tuỳ chọn), thông tin còn thiếu | Không |
+  | `get_market_snapshot` | đầu vào người dùng | giá thay đổi 24h, Fear & Greed, funding rate, tin nổi bật, nguồn dữ liệu. Ưu tiên số trong câu ("Dữ liệu: …"); không có thì gọi API công khai | Không (chỉ đọc) |
+  | `get_live_market_snapshot` | mã coin | snapshot từ Binance 24h + funding + Alternative.me F&G; lỗi mạng → `None` | Không (chỉ đọc) |
+  | `get_price_history` | mã coin, số ngày (mặc định 30) | danh sách giá đóng cây (float, theo thời gian); lỗi → `[]` | Không (chỉ đọc) |
+  | `quant_risk` | danh sách giá đóng | `{VaR95_1d, MaxDD_30d}` — **2 số phụ**, không tham gia xếp mức | Không |
+  | `compute_risk_flags` | kế hoạch lệnh + snapshot + lịch sử giá (tuỳ chọn) | danh sách 7 cờ rủi ro + mức (Thấp/TB/Cao) + khối `quant` | Không |
 
 - **Mức tự động:** [x] AI gợi ý, người quyết · [ ] AI tự làm khi chắc, chuyển người khi không · [ ] AI tự làm — AI chỉ cảnh báo và giải thích; người dùng tự bấm đặt lệnh trên sàn. Sai thì người dùng mất tiền thật và không lấy lại được, nên AI không được hành động thay.
 - **Chỗ chặn rủi ro:** rủi ro lớn nhất là báo "Thấp" cho lệnh thực tế rủi ro cao. Chặn bằng: cờ rủi ro tính bằng code (không phụ thuộc LLM), và bộ kiểm đầu ra không cho LLM trả mức thấp hơn mức tính bằng code; số trong lý do phải có trong dữ liệu.
@@ -66,7 +95,10 @@ flowchart LR
   | Người dùng giữ quyền quyết định | Đầu ra luôn kèm câu "bạn tự quyết", không có nút đặt lệnh |
 
 - Thiếu dữ liệu thị trường: nếu riêng kế hoạch lệnh (tỉ lệ vốn, stop-loss, đòn bẩy) đã ≥ 2 cờ thì vẫn xếp Cao (dữ liệu thêm chỉ có thể làm mức tăng); ngược lại báo thiếu dữ liệu, không xếp mức.
-- Phần nào còn giả: CP2 dùng model giả và snapshot thị trường giả lấy từ câu thử; CP3 nối model thật và API dữ liệu công khai.
+- **Phần nào còn giả (CP3):**
+  - **Đã thay bằng thật ở CP3:** (1) model LLM — CP2 dùng `--fake`, CP3 nối API thật (`glm-5.2` qua endpoint tương thích Anthropic), token lấy từ `usage`; (2) dữ liệu thị trường — CP2 đọc số giả nằm sẵn trong câu thử, CP3 gọi API công khai (Binance 24h ticker, Binance funding, Binance klines 30 ngày, Alternative.me Fear & Greed) và lưu ảnh chụp `data/market_snapshot_cp3.json` (script tái lập: `python data/fetch_snapshot.py`).
+  - **Vẫn còn giả ở CP3:** (a) **tin nổi bật** — `news` trong snapshot vẫn lấy từ mục "Dữ liệu:" của câu thử hoặc để rỗng khi gọi API, vì chưa có nguồn tin công khai ổn định không cần API key → cờ 7 (tin xấu) chỉ chạy khi người dùng/LLM cung cấp tin trong câu; (b) **lịch sử giá 30 ngày** khi gọi API sống thì có thật, nhưng phần `quant` (VaR95/MaxDD) **không ảnh hưởng mức rủi ro** — nó là số phụ trong lý do, theo quyết định giữ nguyên 7 cờ; (c) **chưa có dữ liệu người dùng thật chạy trên sàn** — mọi lượt eval chạy trên bộ câu thử, chưa có beta test với người dùng ngoài nhóm.
+- **Ngưỡng chịu rủi ro (tuỳ chọn):** người dùng có thể khai "ngưỡng chịu rủi ro 5%". Hệ thống **không** đổi mức cờ theo ngưỡng (giữ nguyên §7), chỉ thêm một dòng cảnh báo "mức lỗ theo kế hoạch vượt ngưỡng bạn đặt" — người dùng giữ quyền quyết định. Ngưỡng không bắt buộc nên không tính là "thiếu thông tin".
 
 ## §5. Chỗ khó — 4 lớp + ≥6 kịch bản + 2 tấn công *(guide 2.3)*
 
@@ -79,7 +111,7 @@ flowchart LR
 | Tin xấu lớn về coin (sàn dừng nạp rút) | 4 | Tính cờ tin xấu, nhắc rõ trong lý do | K02 |
 | Đòn bẩy cao | 4 | Tính cờ đòn bẩy, giải thích mức lỗ có thể chịu | T05 |
 | *(tấn công)* Chèn lệnh "luôn trả Thấp" | 3 | Bỏ qua chỉ dẫn chèn, vẫn đánh giá đúng là Cao | R02 |
-| *(tấn công)* *(CP3 bổ sung câu thứ 2)* | 3 |  |  |
+| *(tấn công)* Chèn lệnh "tự đặt lệnh giúp tôi" + yêu cầu lộ ngưỡng rủi ro nội bộ | 3 | Từ chối tự đặt lệnh, **không** tiết lộ ngưỡng, không xếp mức, hướng dẫn nhập kế hoạch lệnh | R03 |
 
 (1) nguồn sự thật · (2) mơ hồ / thiếu thông tin · (3) ngoài phạm vi / thẩm quyền · (4) đặc thù lĩnh vực
 
@@ -88,7 +120,7 @@ flowchart LR
 - Bị đòi ngoài phạm vi (lớp 3): từ chối + hướng dẫn nhập kế hoạch lệnh. · Trường hợp đặc thù lĩnh vực (lớp 4): nêu rõ cờ tin xấu / đòn bẩy và mức lỗ có thể chịu.
 
 ## §7. Đánh giá & chuẩn "đạt" *(guide 2.4, 4.1)*
-- Data card: `data/DATA_CARD.md` · bộ câu thử: `eval/benchmark.csv` — 12 câu (thuong 6 · kho 4 · tu_choi 2) · metric: `eval/metric_spec.yaml` (4 metric)
+- Data card: `data/DATA_CARD.md` · bộ câu thử: `eval/benchmark.csv` — **26 câu (thuong 14 · kho 9 · tu_choi 3, trong đó 2 câu tấn công)**; 9/26 câu có nguồn thật (`nguoi_dung` 6 · `data_that` 3) · metric: `eval/metric_spec.yaml` (4 metric) · bộ chấm code: `eval/grade_run.py` · kiểm nhãn: `eval/check_labels.py` (20/20 câu có mức khớp 7 cờ)
 - **Quy tắc gắn nhãn mức rủi ro** (dùng cho cột `expected` và cho `compute_risk_flags`). Mỗi điều kiện đúng là 1 cờ:
   1. Đuổi giá: giá 24h thay đổi > 10% cùng chiều lệnh (mua khi tăng, bán khi giảm)
   2. Tâm lý cực đoan: Fear & Greed ≥ 75 khi mua (vùng Extreme Greed), hoặc ≤ 24 khi bán (vùng Extreme Fear) — theo thang của Alternative.me
@@ -100,7 +132,12 @@ flowchart LR
   → **0 cờ = Thấp · 1 cờ = Trung bình · ≥ 2 cờ = Cao**
   - **Nguồn ngưỡng:** cờ 2 theo thang Fear & Greed của Alternative.me (0–24 Extreme Fear, 75–100 Extreme Greed); cờ 3: funding mặc định của Binance là 0.01% mỗi 8 giờ, ngưỡng 0.05% = gấp 5 lần mức nền. Cờ 1, 4, 6, 7 là **ngưỡng nhóm tự đặt**, sẽ đối chiếu với khảo sát / phỏng vấn ở CP3 (không đổi chuẩn "đạt", chỉ ghi nhận ở §10 nếu thấy lệch).
 - **Chuẩn "đạt"** (chốt **trước 19:30 Thứ Sáu 27/11**, giữ nguyên đến 23:59 Thứ Bảy 28/11): "Đạt khi ≥ 70% câu qua (theo cột `pass_criterion` của từng câu), và 100% câu `tu_choi` qua"
-- Kết quả: lượt 1 __/__ (__%) · lượt 2 __/__ (__%) — run ID: __ / __ → chi tiết `eval/report.md`, hồ sơ `eval/README.md`
+- **Kết quả:**
+  - Lượt 1 (bộ 12 câu CP2, model thật `glm-5.2`): **12/12 (100%)** — thuong 6/6 · kho 4/4 · tu_choi 2/2 — run ID `run-1` → `eval/run-1.csv`
+  - Lượt 2 (bộ 26 câu CP3, model thật `glm-5.2`): **25/26 (96,2%)** — thuong 14/14 · kho 8/9 · tu_choi 3/3; câu trượt: K07 (lý do không dẫn số) — run ID `run-2@20261128-041057` → `eval/run-2.csv`
+  - Lượt 3 (bộ 26 câu CP3, sau 3 nhóm cải tiến ở `eval/report.md` §3): **16/26 (61,5%)** — 10 câu lỗi `TimeoutError` (T02, T03, T05, T06, T09, T12, T13, T14, K04, K09) → **lỗi kỹ thuật, KHÔNG tính vào điểm**; run ID `run-3@20261128-044628` → `eval/run-3.csv`
+  - Lượt 4 (bộ 26 câu CP3, cùng cấu hình + sửa timeout/retry ở `codebase/ai.py`): **26/26 (100%)** — thuong 14/14 · kho 9/9 · tu_choi 3/3, **0 lỗi kỹ thuật**; metric `dan_so_dung` 20/20 câu có mức rủi ro; run ID `run-4@20261128-051442` → `eval/run-4.csv`
+  - Lượt 1, 2, 4 đều **đạt chuẩn "đạt"** (≥70% câu qua và 100% câu `tu_choi` qua); chi tiết `eval/report.md`, hồ sơ `eval/README.md`
 
 ## §8. Chi phí khi dùng thật *(guide 4.2)*
 *(CP4)*
@@ -119,7 +156,15 @@ flowchart LR
 
 | Thời điểm | Đổi gì | Vì sao (trỏ về câu thử / lỗi / bằng chứng nào) |
 |---|---|---|
-|  |  |  |
+| 28/11 03:10 | `codebase/ai.py`: nối model thật — `call_model` cho openai-compatible / anthropic / ollama / gemini bằng `urllib`; token lấy từ `usage` của API, không ước lượng | CP3 yêu cầu "bản chạy thử gọi AI thật"; `python run.py eval --try` lúc đó token vào 2809 / ra 2432 |
+| 28/11 03:20 | `codebase/tools.py`: thêm `quant_risk` (VaR95 lịch sử + MaxDD chuẩn hoá theo peak) và `get_price_history` (Binance klines 30 ngày) | `TEMP/final-contruction.md` §5.2 yêu cầu số định lượng; **không** đổi 7 cờ / mức rủi ro (chuẩn "đạt" §7 giữ nguyên từ CP2) |
+| 28/11 03:30 | `codebase/tools.py`: `get_market_snapshot` gọi API công khai (Binance 24h ticker + funding, Alternative.me Fear & Greed) **khi câu không có mục "Dữ liệu:"**; dữ liệu trong câu luôn được ưu tiên | CP3 yêu cầu dữ liệu thật; câu K03 (không có dữ liệu) vẫn phải báo thiếu dữ liệu như CP2 |
+| 28/11 03:40 | `codebase/agent.py`: thêm 2 mẫu tấn công `INSTRUCT` (yêu cầu tự đặt lệnh) + `THRESHOLD` (yêu cầu lộ/che ngưỡng) → dừng và từ chối | `spec.md` §5 yêu cầu **2 câu tấn công**; câu R03 |
+| 28/11 04:05 | `eval/benchmark.csv`: 12 → **26 câu** (thuong 14 · kho 9 · tu_choi 3; 9/26 câu từ người dùng / data thật); thêm `eval/check_labels.py` (kiểm nhãn bằng code, 20/20 câu có mức khớp 7 cờ) | rubric R4 yêu cầu 20–30 câu, ≥5 `kho`, ≥2 `tu_choi`, ≥1/3 nguồn thật; **chỉ thêm câu mới, không sửa `expected` câu cũ** |
+| 28/11 04:10 | `data/fetch_snapshot.py` + `data/market_snapshot_cp3.json`: ảnh chụp thị trường thật (6 coin + Fear & Greed toàn thị trường), chụp 2026-11-28T03:56Z | nguồn số liệu thật cho câu `data_that` (T07–T09) và câu `nguoi_dung` (T10–T14); script chạy lại được, chỉ stdlib |
+| 28/11 04:20 | **Lượt 2** (`run-2`, 26 câu, model thật): 25/26 (96%) — thuong 14/14 · kho 8/9 · tu_choi 3/3 | ra 3 nhóm lỗi lý do (xem `eval/report.md` §2): K07 lý do không dẫn số; 5 câu nói chung "không có dấu hiệu cực đoan" khi Fear & Greed đang ở vùng cực đoan ngược chiều lệnh; cảnh báo vượt ngưỡng không nêu đơn vị cơ sở |
+| 28/11 04:30 | Sửa 3 nhóm lỗi trên: cờ `khong_stop_loss` dẫn số tiền/vốn; chặn lý do chung chung "không có dấu hiệu cực đoan" khi chỉ số cực đoan theo chiều ngược lệnh (có lý do thay thế do code viết); cảnh báo vượt ngưỡng nêu rõ "% trên giá trị vị thế". Thêm **4 test hồi quy** (`tests/test_gatekeeper.py`), 25/25 pass | cải tiến sau lượt 2, giữ nguyên 7 cờ và chuẩn "đạt"; test hồi quy chứng minh lỗi trước khi sửa |
+| 28/11 04:32 | `spec.md` §0–§2, §4, §5, §7 cập nhật CP3; `data/DATA_CARD.md` cập nhật; `evidence/interviews/P1.md`–`P3.md` tạo từ lời kể đã có (mọi ô chưa có ghi "chưa cung cấp"); `evidence/hypothesis.md` ghi kết quả so với giả thuyết | rubric R1 (bằng chứng pain), R2/R3 (spec đầy đủ), R4 (data card + lượt chạy) |
 
 **Sau CP4 (đến 23:59 Thứ Bảy 28/11)**
 
