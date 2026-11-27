@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nexus — Pre-Trade Crypto Risk &amp; Sentiment Gatekeeper</title>
+<meta name="description" content="Nexus Gatekeeper — MVP demo: pre-trade crypto risk and sentiment gatekeeper with synthetic data, deterministic scoring, guardrails and a human-in-the-loop audit log." />
+<style>
+/* ============================================================
+   Nexus Gatekeeper — design tokens
+   ============================================================ */
+:root{
+  --bg:#05080d;
+  --panel:#0c121b;
+  --panel-2:#111927;
+  --panel-3:#17212f;
+  --border:#1c2735;
+  --border-2:#2a3a4d;
+  --text:#e9eff8;
+  --muted:#94a4b9;
+  --faint:#66768c;
+  --accent:#2dd4bf;
+  --accent-2:#34d399;
+  --accent-ink:#04211c;
+  --good:#34d399;
+  --warn:#f5b544;
+  --bad:#f87171;
+  --indigo:#8b9cf9;
+  --shadow:0 24px 50px -30px rgba(0,0,0,.95);
+  --radius:16px;
+}
+html[data-theme="light"]{
+  --bg:#f2f5f9;
+  --panel:#ffffff;
+  --panel-2:#f6f8fb;
+  --panel-3:#eaf0f7;
+  --border:#dde5ee;
+  --border-2:#c6d3e2;
+  --text:#0b1524;
+  --muted:#54647a;
+  --faint:#7b8a9e;
+  --accent:#0d9488;
+  --accent-2:#059669;
+  --accent-ink:#ffffff;
+  --good:#059669;
+  --warn:#b45309;
+  --bad:#dc2626;
+  --indigo:#4f46e5;
+  --shadow:0 18px 36px -28px rgba(15,23,42,.45);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--text);
+  font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  font-size:14px;line-height:1.5;
+  background:
+    radial-gradient(1100px 560px at 12% -12%,rgba(45,212,191,.10),transparent 62%),
+    radial-gradient(900px 520px at 100% -4%,rgba(139,156,249,.09),transparent 58%),
+    var(--bg);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+html[data-theme="light"] body{
+  background:
+    radial-gradient(1100px 560px at 12% -12%,rgba(13,148,136,.10),transparent 62%),
+    radial-gradient(900px 520px at 100% -4%,rgba(79,70,229,.07),transparent 58%),
+    var(--bg);
+}
+h1,h2,h3,h4,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{display:block}
+::selection{background:rgba(45,212,191,.28)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+/* scrollbars */
+*{scrollbar-width:thin;scrollbar-color:var(--border-2) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:8px}
+*::-webkit-scrollbar-track{background:transparent}
+
+/* ============================================================
+   Topbar
+   ============================================================ */
+.topbar{
+  position:sticky;top:0;z-index:60;
+  border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);
+  backdrop-filter:blur(16px) saturate(140%);
+}
+.wrap{max-width:1580px;margin:0 auto;padding:0 22px}
+.topbar-inner{display:flex;align-items:center;gap:14px;min-height:66px;flex-wrap:wrap;padding:10px 0}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{
+  width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;
+  color:var(--accent);
+  background:linear-gradient(150deg,rgba(45,212,191,.20),rgba(45,212,191,.04));
+  border:1px solid rgba(45,212,191,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.brand-name{font-size:17px;font-weight:750;letter-spacing:-.025em;line-height:1.1}
+.brand-tag{font-size:11px;color:var(--faint);letter-spacing:.01em;margin-top:2px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;
+  font-size:10px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;
+}
+.badge-synthetic{color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 11%,transparent)}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 0 rgba(245,181,68,.6);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(245,181,68,.55)}70%{box-shadow:0 0 0 7px rgba(245,181,68,0)}100%{box-shadow:0 0 0 0 rgba(245,181,68,0)}}
+.select-wrap{
+  position:relative;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;
+  background:var(--panel-2);border:1px solid var(--border);border-radius:9px;
+}
+.select-label{font-size:10px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+.select-wrap select{
+  appearance:none;-webkit-appearance:none;background:transparent;border:0;height:100%;
+  padding:0 20px 0 0;font-size:12.5px;font-weight:650;max-width:240px;cursor:pointer;text-overflow:ellipsis;
+}
+.select-wrap select option{background:var(--panel);color:var(--text)}
+.select-chev{position:absolute;right:8px;color:var(--faint);pointer-events:none}
+.lang-toggle{display:flex;padding:2px;background:var(--panel-2);border:1px solid var(--border);border-radius:9px;gap:2px}
+.lang-toggle button{
+  border:0;background:transparent;color:var(--faint);font-size:11px;font-weight:750;letter-spacing:.04em;
+  padding:5px 9px;border-radius:7px;transition:background .16s,color .16s;
+}
+.lang-toggle button.active{background:var(--accent);color:var(--accent-ink)}
+.icon-btn{
+  width:34px;height:34px;display:grid;place-items:center;border-radius:9px;
+  background:var(--panel-2);border:1px solid var(--border);color:var(--muted);transition:.16s;
+}
+.icon-btn:hover{color:var(--text);border-color:var(--border-2)}
+html[data-theme="dark"] .icon-sun{display:none}
+html[data-theme="light"] .icon-moon{display:none}
+
+/* ============================================================
+   Layout
+   ============================================================ */
+.layout{
+  display:grid;grid-template-columns:minmax(330px,392px) minmax(0,1fr);
+  gap:18px;padding:20px 0 44px;align-items:start;
+}
+.col-left,.col-right{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+/* ============================================================
+   Cards
+   ============================================================ */
+.card{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 92%,#fff 8%),var(--panel));
+  border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 13px;border-bottom:1px solid var(--border)}
+.card-head h2{font-size:14.5px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.card-head p{font-size:11.5px;color:var(--faint);margin-top:4px;line-height:1.45;max-width:52ch}
+.card-body{padding:16px 18px 18px}
+.card-body.tight{padding-top:12px}
+.block-label{font-size:10.5px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;
+  font-size:10.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap;
+  background:var(--panel-3);border:1px solid var(--border);color:var(--muted);
+}
+.chip-accent{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 34%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.chip-warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 34%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.chip-bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 34%,transparent);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.chip-good{color:var(--good);border-color:color-mix(in srgb,var(--good) 34%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent)}
+
+/* ============================================================
+   Form
+   ============================================================ */
+.field{margin-bottom:15px}
+.field:last-of-type{margin-bottom:0}
+.field-label{display:block;font-size:11px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
+.segmented{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;background:var(--panel-2);border:1px solid var(--border);border-radius:11px}
+.segmented button{
+  display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 6px;border:0;border-radius:8px;
+  background:transparent;color:var(--faint);font-size:13px;font-weight:700;transition:.16s;
+}
+.segmented button .coin{font-size:15px;font-weight:800;line-height:1}
+.segmented button:hover{color:var(--muted)}
+.segmented button.active{background:var(--panel-3);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.05),0 4px 12px -8px #000}
+.segmented button.active .coin{color:var(--accent)}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-prefix{position:absolute;left:12px;color:var(--faint);font-size:13px;font-weight:600;pointer-events:none}
+.input-wrap input,.input-wrap textarea{
+  width:100%;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;
+  padding:11px 12px 11px 27px;font-size:14px;font-variant-numeric:tabular-nums;transition:border-color .16s,box-shadow .16s;
+}
+.input-wrap input:focus,.input-wrap textarea:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.input-wrap textarea{padding:10px 12px;resize:vertical;min-height:74px;line-height:1.55;font-size:13px}
+.quick-chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.quick-chips button{
+  padding:4px 9px;border-radius:6px;border:1px solid var(--border);background:transparent;
+  color:var(--faint);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;transition:.15s;
+}
+.quick-chips button:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.range-row{display:flex;align-items:center;gap:12px}
+.range-row input[type=range]{flex:1;accent-color:var(--accent);height:5px;cursor:pointer}
+.range-val{
+  min-width:62px;text-align:right;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;
+  color:var(--accent);letter-spacing:-.02em;
+}
+.range-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-top:4px;font-variant-numeric:tabular-nums}
+.hint{font-size:11px;color:var(--faint);line-height:1.5;margin-top:6px}
+.btn-primary{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 16px;border:0;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  color:var(--accent-ink);font-size:13.5px;font-weight:750;letter-spacing:.01em;
+  box-shadow:0 10px 24px -14px color-mix(in srgb,var(--accent) 90%,transparent);
+  transition:transform .16s,box-shadow .16s,filter .16s;
+}
+.btn-primary:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:none;box-shadow:none}
+.scenario-desc{font-size:11px;color:var(--faint);line-height:1.5;margin-top:9px;padding-left:9px;border-left:2px solid var(--border-2)}
+
+/* ============================================================
+   News simulator
+   ============================================================ */
+.news-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.filters{display:flex;gap:4px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:2px}
+.filters button{border:0;background:transparent;color:var(--faint);font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:6px;transition:.15s}
+.filters button.active{background:var(--panel-3);color:var(--text)}
+.news-actions{display:flex;gap:6px}
+.mini-btn{border:1px solid var(--border);background:transparent;color:var(--faint);font-size:10.5px;font-weight:650;padding:4px 8px;border-radius:6px;transition:.15s}
+.mini-btn:hover{color:var(--text);border-color:var(--border-2)}
+.news-list{max-height:560px;overflow-y:auto;overscroll-behavior:contain}
+.news-row{position:relative;padding:10px 14px 10px 16px;border-bottom:1px solid color-mix(in srgb,var(--border) 70%,transparent);transition:background .15s}
+.news-row:last-child{border-bottom:0}
+.news-row:hover{background:color-mix(in srgb,var(--panel-3) 55%,transparent)}
+.news-row::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--sent,var(--border-2));opacity:.85}
+.news-row.is-off .news-main{opacity:.5}
+.news-main{display:flex;align-items:flex-start;gap:10px}
+.switch{
+  position:relative;flex:none;width:34px;height:19px;margin-top:2px;border-radius:999px;
+  background:var(--panel-3);border:1px solid var(--border-2);transition:.18s;
+}
+.switch .knob{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--faint);transition:.18s}
+.switch.on{background:color-mix(in srgb,var(--accent) 24%,transparent);border-color:color-mix(in srgb,var(--accent) 62%,transparent)}
+.switch.on .knob{transform:translateX(15px);background:var(--accent)}
+.news-text{min-width:0;flex:1}
+.news-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;color:var(--faint);margin-bottom:3px}
+.src{padding:1px 5px;border-radius:4px;border:1px solid var(--border);font-weight:700;font-size:9.5px;letter-spacing:.02em;white-space:nowrap}
+.src.cred-high{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 32%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.src.cred-mid{color:var(--indigo);border-color:color-mix(in srgb,var(--indigo) 32%,transparent);background:color-mix(in srgb,var(--indigo) 9%,transparent)}
+.src.cred-low{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 32%,transparent);background:color-mix(in srgb,var(--warn) 9%,transparent)}
+.sent{font-variant-numeric:tabular-nums;font-weight:750}
+.sent.pos{color:var(--good)}
+.sent.neg{color:var(--bad)}
+.tag-rumor{color:var(--warn);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:9px}
+.news-title{font-size:12.5px;line-height:1.45;font-weight:600;letter-spacing:-.005em}
+.news-detail{margin-top:8px;padding:9px 11px;background:var(--panel-2);border:1px solid var(--border);border-left:2px solid var(--accent);border-radius:8px}
+.news-quote{font-size:11.5px;line-height:1.6;color:var(--muted);font-style:italic}
+.news-impact{font-size:11px;line-height:1.55;color:var(--faint);margin-top:6px}
+.news-impact b{color:var(--muted);font-weight:700;font-style:normal;margin-right:4px}
+.news-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
+.mini-chip{font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);border:1px solid var(--border);border-radius:4px;padding:1px 5px}
+.expand-btn{flex:none;border:0;background:transparent;color:var(--faint);padding:2px;border-radius:5px;transition:transform .18s,color .15s}
+.expand-btn:hover{color:var(--text)}
+.news-row.is-open .expand-btn{transform:rotate(180deg);color:var(--accent)}
+.empty-state{padding:22px 16px;text-align:center;font-size:11.5px;color:var(--faint);line-height:1.6}
+
+/* ============================================================
+   Alert banner
+   ============================================================ */
+.banner{display:flex;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid;border-left-width:3px;align-items:flex-start}
+.banner-icon{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.banner h3{font-size:13px;font-weight:750;letter-spacing:-.005em}
+.banner p{font-size:11.5px;line-height:1.55;margin-top:3px;color:var(--muted)}
+.banner.safe{border-color:color-mix(in srgb,var(--good) 30%,transparent);border-left-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--panel))}
+.banner.safe .banner-icon{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.banner.watch{border-color:color-mix(in srgb,var(--warn) 30%,transparent);border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--panel))}
+.banner.watch .banner-icon{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.banner.alert{border-color:color-mix(in srgb,var(--bad) 34%,transparent);border-left-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--panel))}
+.banner.alert .banner-icon{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.banner.nodata{border-color:var(--border-2);border-left-color:var(--faint);background:var(--panel)}
+.banner.nodata .banner-icon{background:var(--panel-3);color:var(--muted)}
+
+/* ============================================================
+   KPI grid
+   ============================================================ */
+.kpi-grid{display:grid;grid-template-columns:1.45fr 1fr 1fr 1.2fr;gap:13px}
+.kpi{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 92%,#fff 8%),var(--panel));
+  border:1px solid var(--border);border-radius:14px;padding:13px 15px 12px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;
+}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:18px}
+.kpi-label{font-size:10px;font-weight:750;letter-spacing:.075em;text-transform:uppercase;color:var(--faint);line-height:1.3}
+.kpi-value{font-size:29px;font-weight:750;letter-spacing:-.035em;line-height:1.05;margin-top:7px;font-variant-numeric:tabular-nums}
+.kpi-value .unit{font-size:13px;font-weight:650;color:var(--faint);letter-spacing:0;margin-left:2px}
+.kpi-sub{font-size:10.5px;line-height:1.45;color:var(--faint);margin-top:auto;padding-top:7px}
+.kpi-sub b{color:var(--muted);font-weight:650}
+.status-badge{font-size:9.5px;font-weight:750;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:5px;white-space:nowrap}
+.status-badge.safe{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent);border:1px solid color-mix(in srgb,var(--good) 30%,transparent)}
+.status-badge.watch{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 30%,transparent)}
+.status-badge.alert{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);border:1px solid color-mix(in srgb,var(--bad) 30%,transparent)}
+.status-badge.nodata{color:var(--muted);background:var(--panel-3);border:1px solid var(--border-2)}
+.gauge-wrap{position:relative;width:96px;height:96px;margin:6px auto 4px}
+.gauge{width:100%;height:100%}
+.gauge circle{fill:none;stroke-width:9;stroke-linecap:round}
+.gauge .track{stroke:var(--panel-3)}
+.gauge .fill{transition:stroke-dashoffset .55s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.gauge-val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.gauge-val b{font-size:27px;font-weight:750;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.gauge-val span{font-size:9.5px;color:var(--faint);letter-spacing:.03em}
+.meter{height:5px;border-radius:99px;background:var(--panel-3);overflow:hidden;margin:9px 0 7px}
+.meter i{display:block;height:100%;border-radius:99px;background:var(--warn);transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.dual-meter{position:relative;height:6px;border-radius:99px;background:var(--panel-3);margin:10px 0 7px}
+.dual-meter i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--bad);transition:width .4s cubic-bezier(.2,.8,.2,1),background .3s}
+.dual-meter b{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:2px;background:var(--text);opacity:.75;transition:left .4s cubic-bezier(.2,.8,.2,1)}
+.kpi-foot{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:10px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+/* ============================================================
+   Chart
+   ============================================================ */
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 18px 6px;flex-wrap:wrap}
+.chart-price{text-align:right}
+.chart-price b{display:block;font-size:20px;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
+.chart-price span{font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.chart-price .up{color:var(--good)}
+.chart-price .down{color:var(--bad)}
+.chart-wrap{position:relative;padding:0 10px 0 12px}
+#priceChart{display:block;width:100%}
+.chart-tooltip{
+  position:absolute;pointer-events:none;z-index:5;opacity:0;transform:translate(-50%,-100%);
+  background:var(--panel-3);border:1px solid var(--border-2);border-radius:9px;padding:7px 10px;
+  box-shadow:0 14px 30px -14px rgba(0,0,0,.8);transition:opacity .12s;max-width:250px;
+}
+.chart-tooltip.on{opacity:1}
+.chart-tooltip .tt-price{font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.chart-tooltip .tt-time{font-size:10px;color:var(--faint);font-variant-numeric:tabular-nums}
+.chart-tooltip .tt-news{font-size:10.5px;line-height:1.45;color:var(--muted);margin-top:5px;padding-top:5px;border-top:1px solid var(--border);display:flex;gap:5px}
+.chart-tooltip .tt-news .src{flex:none;margin-top:1px}
+.chart-legend{display:flex;align-items:center;gap:14px;padding:4px 18px 10px;flex-wrap:wrap;font-size:10px;color:var(--faint)}
+.legend-item{display:inline-flex;align-items:center;gap:5px}
+.legend-dot{width:6px;height:6px;border-radius:50%}
+.legend-line{width:12px;height:2px;border-radius:2px;background:var(--accent)}
+.chart-stats{display:flex;gap:22px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--panel-2) 55%,transparent)}
+.stat{min-width:74px}
+.stat .k{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.stat .v{font-size:13.5px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin-top:2px}
+.stat .v.pos{color:var(--good)}
+.stat .v.neg{color:var(--bad)}
+
+/* ============================================================
+   Explainable AI
+   ============================================================ */
+.explain-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.side-card{border:1px solid var(--border);border-radius:12px;background:var(--panel-2);overflow:hidden}
+.side-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border)}
+.side-card h3{font-size:11.5px;font-weight:750;letter-spacing:.03em;display:flex;align-items:center;gap:6px}
+.side-card.bull{border-top:2px solid var(--good)}
+.side-card.bear{border-top:2px solid var(--bad)}
+.side-card.bull h3{color:var(--good)}
+.side-card.bear h3{color:var(--bad)}
+.side-body{padding:2px 12px 8px;max-height:330px;overflow-y:auto}
+.reason{padding:9px 0;border-bottom:1px dashed color-mix(in srgb,var(--border) 90%,transparent)}
+.reason:last-child{border-bottom:0}
+.reason-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.contrib{font-size:10px;font-weight:750;font-variant-numeric:tabular-nums;padding:1px 5px;border-radius:4px}
+.contrib.pos{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.contrib.neg{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.reason-title{font-size:11.8px;font-weight:650;line-height:1.45}
+.reason-quote{font-size:11px;line-height:1.55;color:var(--faint);font-style:italic;margin-top:5px;padding-left:8px;border-left:1px solid var(--border-2)}
+.side-empty{padding:18px 12px;font-size:11px;color:var(--faint);line-height:1.6;text-align:center}
+.flags-block{margin-top:16px}
+.flags{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.flag{
+  display:inline-flex;align-items:flex-start;gap:7px;padding:7px 10px;border-radius:9px;
+  border:1px solid var(--border);background:var(--panel-2);max-width:100%;
+}
+.flag-dot{width:5px;height:5px;border-radius:50%;margin-top:5px;flex:none}
+.flag-body{min-width:0}
+.flag-t{font-size:11px;font-weight:700;line-height:1.3}
+.flag-d{font-size:10.5px;color:var(--faint);line-height:1.45;margin-top:1px}
+.flag.warn{border-color:color-mix(in srgb,var(--warn) 28%,transparent)}
+.flag.warn .flag-dot{background:var(--warn)}
+.flag.warn .flag-t{color:var(--warn)}
+.flag.bad{border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.flag.bad .flag-dot{background:var(--bad)}
+.flag.bad .flag-t{color:var(--bad)}
+.flag.neutral .flag-dot{background:var(--faint)}
+.flag.neutral .flag-t{color:var(--muted)}
+.trace-block{margin-top:16px}
+.trace{
+  margin-top:8px;padding:11px 13px;border-radius:10px;background:var(--panel-2);
+  border:1px solid var(--border);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:11px;line-height:1.85;color:var(--muted);overflow-x:auto;white-space:pre;
+}
+.trace .k{color:var(--faint)}
+.trace .hi{color:var(--accent)}
+.trace .ok{color:var(--good)}
+.trace .no{color:var(--bad)}
+.trace .wn{color:var(--warn)}
+
+/* ============================================================
+   Guardrail
+   ============================================================ */
+.guard{
+  border:1px solid color-mix(in srgb,var(--bad) 32%,transparent);border-left:3px solid var(--bad);
+  background:color-mix(in srgb,var(--bad) 7%,var(--panel));border-radius:12px;padding:14px 16px;margin-bottom:14px;
+}
+.guard-head{display:flex;gap:11px;align-items:flex-start}
+.guard-icon{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad);font-weight:800}
+.guard h3{font-size:13px;font-weight:750;color:var(--bad)}
+.guard p{font-size:11.5px;line-height:1.6;color:var(--muted);margin-top:3px}
+.guard-cats{display:flex;gap:6px;flex-wrap:wrap;margin:11px 0 0 41px}
+.guard-can{margin:11px 0 0 41px;padding:10px 12px;background:var(--panel-2);border:1px solid var(--border);border-radius:9px}
+.guard-can .block-label{margin-bottom:5px}
+.guard-can ul{margin:0;padding-left:16px;font-size:11px;line-height:1.75;color:var(--muted)}
+
+/* ============================================================
+   Decision + audit log
+   ============================================================ */
+.decision-actions{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}
+.btn-confirm,.btn-cancel{
+  display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:10px;
+  font-size:12.5px;font-weight:750;transition:.16s;line-height:1.25;text-align:center;
+}
+.btn-confirm{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);border:0}
+.btn-confirm:hover:not(:disabled){filter:brightness(1.06)}
+.btn-confirm.armed{background:linear-gradient(135deg,#fb923c,var(--bad));color:#2b0b0b;animation:armed 1.6s ease-in-out infinite}
+@keyframes armed{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,.35)}50%{box-shadow:0 0 0 6px rgba(248,113,113,0)}}
+.btn-cancel{background:transparent;border:1px solid var(--border-2);color:var(--muted)}
+.btn-cancel:hover:not(:disabled){color:var(--text);border-color:var(--faint)}
+.btn-confirm:disabled,.btn-cancel:disabled{opacity:.42;cursor:not-allowed;filter:none;animation:none}
+.decision-note{font-size:11px;color:var(--faint);line-height:1.55;margin-top:10px;display:flex;gap:6px;align-items:flex-start}
+.decision-note.warn{color:var(--warn)}
+.log-tools{display:flex;gap:6px}
+.log-scroll{overflow-x:auto}
+table.log{width:100%;border-collapse:collapse;font-size:11px;min-width:640px}
+table.log th{
+  text-align:left;font-size:9.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--faint);padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+table.log td{padding:8px 10px;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent);vertical-align:top}
+table.log tr:last-child td{border-bottom:0}
+table.log tbody tr:hover{background:color-mix(in srgb,var(--panel-3) 45%,transparent)}
+.log-time{font-variant-numeric:tabular-nums;color:var(--faint);white-space:nowrap}
+.log-note{max-width:210px;color:var(--faint);font-size:10.5px;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.act-badge{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:750;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.act-badge.ok{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.act-badge.over{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.act-badge.stop{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.guard-flag{color:var(--bad);font-size:9.5px;font-weight:750}
+
+/* ============================================================
+   Footer / toast
+   ============================================================ */
+.footer{border-top:1px solid var(--border);padding:22px 0 34px;margin-top:8px}
+.footer-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:24px}
+.footer p{font-size:11px;line-height:1.7;color:var(--faint);max-width:78ch}
+.footer strong{color:var(--muted);font-weight:700}
+.datacard{margin-top:14px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);overflow:hidden}
+.datacard summary{padding:9px 13px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px}
+.datacard summary::-webkit-details-marker{display:none}
+.datacard summary::before{content:"▸";color:var(--faint);font-size:9px;transition:transform .16s}
+.datacard[open] summary::before{transform:rotate(90deg)}
+.datacard-body{padding:0 13px 13px;font-size:10.5px;line-height:1.75;color:var(--faint)}
+.datacard-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);font-size:10px}
+.footer-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:100;
+  background:var(--panel-3);border:1px solid var(--border-2);border-radius:10px;
+  padding:9px 14px;font-size:11.5px;font-weight:650;color:var(--text);
+  box-shadow:0 20px 40px -18px rgba(0,0,0,.9);opacity:0;pointer-events:none;transition:.22s;
+  max-width:90vw;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.warn{border-color:color-mix(in srgb,var(--warn) 45%,transparent);color:var(--warn)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width:1240px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:1080px){
+  .layout{grid-template-columns:1fr}
+  .col-left{order:0}
+  .news-list{max-height:420px}
+  .footer-grid{grid-template-columns:1fr}
+  .footer-badges{justify-content:flex-start}
+}
+@media (max-width:720px){
+  .wrap{padding:0 14px}
+  .topbar-inner{min-height:auto;padding:9px 0}
+  .brand-tag{display:none}
+  .topbar-right{width:100%;margin-left:0}
+  .select-wrap{flex:1;min-width:0}
+  .select-wrap select{max-width:none;width:100%}
+  .kpi-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi-value{font-size:24px}
+  .explain-grid{grid-template-columns:1fr}
+  .decision-actions{grid-template-columns:1fr}
+  .chart-stats{gap:14px}
+  .card-body{padding:14px}
+  .guard-cats,.guard-can{margin-left:0}
+}
+@media (max-width:430px){
+  .kpi-grid{grid-template-columns:1fr}
+  .badge-synthetic{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="21" height="21" fill="none">
+          <path d="M16 2.6 27.4 9v14L16 29.4 4.6 23V9L16 2.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity=".75"/>
+          <path d="M11.2 21.2V10.8l9.6 10.4V10.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Nexus <span style="color:var(--faint);font-weight:500">Gatekeeper</span></div>
+        <div class="brand-tag" data-i18n="brand.tag"></div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge badge-synthetic" id="syntheticBadge"><span class="pulse-dot"></span><span data-i18n="badge.synthetic"></span></span>
+      <label class="select-wrap">
+        <span class="select-label" data-i18n="nav.scenario"></span>
+        <select id="scenarioSelect" aria-label="Demo scenario"></select>
+        <svg class="select-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6.5l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </label>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang="vi" class="active">VI</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn" title="Theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <!-- ===================== LEFT COLUMN ===================== -->
+  <aside class="col-left">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="order.title"></h2>
+          <p data-i18n="order.sub"></p>
+        </div>
+        <span class="chip chip-accent" id="orderChip">BTC</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <span class="field-label" data-i18n="order.asset"></span>
+          <div class="segmented" id="assetSeg">
+            <button type="button" data-asset="BTC"><span class="coin">₿</span><span>Bitcoin</span></button>
+            <button type="button" data-asset="ETH"><span class="coin">Ξ</span><span>Ethereum</span></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="amountInput" data-i18n="order.size"></label>
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input id="amountInput" type="number" min="0" step="100" inputmode="numeric" value="10000" />
+          </div>
+          <div class="quick-chips" id="quickAmounts">
+            <button type="button" data-amount="1000">$1,000</button>
+            <button type="button" data-amount="5000">$5,000</button>
+            <button type="button" data-amount="10000">$10,000</button>
+            <button type="button" data-amount="25000">$25,000</button>
+          </div>
+          <div class="hint" data-i18n="order.sizeHint"></div>
+        </div>
+
+        <div class="field">
+          <div class="range-row">
+            <label class="field-label" for="tolInput" style="margin:0" data-i18n="order.tolerance"></label>
+            <span class="range-val" id="tolVal">40%</span>
+          </div>
+          <input id="tolInput" type="range" min="5" max="100" step="1" value="40" />
+          <div class="range-scale"><span>5%</span><span>40%</span><span>70%</span><span>100%</span></div>
+          <div class="hint" data-i18n="order.toleranceHint"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="noteInput" data-i18n="order.note"></label>
+          <div class="input-wrap">
+            <textarea id="noteInput" rows="3" data-i18n-ph="order.notePh"></textarea>
+          </div>
+          <div class="hint" data-i18n="order.noteHint"></div>
+        </div>
+
+        <button type="button" class="btn-primary" id="analyzeBtn">
+          <span data-i18n="order.analyze"></span>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="scenario-desc" id="scenarioDesc"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="news.title"></h2>
+          <p data-i18n="news.sub"></p>
+        </div>
+        <span class="chip" id="newsCountChip">0/0</span>
+      </div>
+      <div class="news-toolbar">
+        <div class="filters" id="newsFilters">
+          <button type="button" data-filter="all" class="active" data-i18n="news.filterAll"></button>
+          <button type="button" data-filter="asset" id="filterAsset"></button>
+          <button type="button" data-filter="macro" data-i18n="news.filterMacro"></button>
+        </div>
+        <div class="news-actions">
+          <button type="button" class="mini-btn" id="allOnBtn" data-i18n="news.allOn"></button>
+          <button type="button" class="mini-btn" id="allOffBtn" data-i18n="news.allOff"></button>
+        </div>
+      </div>
+      <div class="news-list" id="newsList"></div>
+    </section>
+  </aside>
+
+  <!-- ===================== RIGHT COLUMN ===================== -->
+  <section class="col-right">
+    <div class="banner safe" id="banner" aria-live="polite">
+      <div class="banner-icon" id="bannerIcon">✓</div>
+      <div>
+        <h3 id="bannerTitle"></h3>
+        <p id="bannerBody"></p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-label" data-i18n="kpi.confidence"></span>
+          <span class="status-badge safe" id="confStatus">—</span>
+        </div>
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="track" cx="60" cy="60" r="50"></circle>
+            <circle class="fill" id="gaugeFill" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"></circle>
+          </svg>
+          <div class="gauge-val"><b id="confVal">—</b><span>/ 100</span></div>
+        </div>
+        <div class="kpi-sub" data-i18n="kpi.confidenceSub"></div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top"><span class="kpi-label" data-i18n="kpi.vol"></span></div>
+        <div class="kpi-value" id="volVal">—</div>
+        <div class="meter"><i id="volMeter" style="width:0%"></i></div>
+        <div class="kpi-foot"><span id="volFunding">—</span><span id="volAmp">—</span></div>
+        <div class="kpi-sub" data-i18n="kpi.volSub"></div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top"><span class="kpi-label" data-i18n="kpi.var"></span></div>
+        <div class="kpi-value" id="varVal">—</div>
+        <div class="meter"><i id="varMeter" style="width:0%"></i></div>
+        <div class="kpi-foot"><span id="varUsd">—</span><span>1.645σ</span></div>
+        <div class="kpi-sub" data-i18n="kpi.varSub"></div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-label" data-i18n="kpi.risk"></span>
+          <span class="status-badge safe" id="riskBadge">—</span>
+        </div>
+        <div class="kpi-value"><span id="riskVal">—</span><span class="unit">/ <span id="tolKpiVal">40</span></span></div>
+        <div class="dual-meter"><i id="riskBar" style="width:0%"></i><b id="tolMark" style="left:40%"></b></div>
+        <div class="kpi-foot"><span data-i18n="kpi.toleranceLabel"></span><span id="riskGap">—</span></div>
+        <div class="kpi-sub" data-i18n="kpi.riskSub"></div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="chart-head">
+        <div>
+          <h2 style="font-size:14.5px;font-weight:700" data-i18n="chart.title"></h2>
+          <p style="font-size:11.5px;color:var(--faint);margin-top:3px" data-i18n="chart.sub"></p>
+        </div>
+        <div class="chart-price">
+          <b id="chartPrice">—</b>
+          <span id="chartChange">—</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="priceChart" height="300" role="img" aria-label="24h synthetic price chart"></canvas>
+        <div class="chart-tooltip" id="chartTip"></div>
+      </div>
+      <div class="chart-legend">
+        <span class="legend-item"><span class="legend-line"></span><span data-i18n="chart.legendPrice"></span></span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--good)"></span><span data-i18n="chart.legendPos"></span></span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--bad)"></span><span data-i18n="chart.legendNeg"></span></span>
+        <span class="legend-item" style="margin-left:auto"><span id="chartNote"></span></span>
+      </div>
+      <div class="chart-stats">
+        <div class="stat"><div class="k" data-i18n="chart.chg24"></div><div class="v" id="statChg24">—</div></div>
+        <div class="stat"><div class="k" data-i18n="chart.chg1h"></div><div class="v" id="statChg1h">—</div></div>
+        <div class="stat"><div class="k" data-i18n="chart.drawdown"></div><div class="v" id="statMdd">—</div></div>
+        <div class="stat"><div class="k" data-i18n="chart.high"></div><div class="v" id="statHigh">—</div></div>
+        <div class="stat"><div class="k" data-i18n="chart.low"></div><div class="v" id="statLow">—</div></div>
+        <div class="stat"><div class="k" data-i18n="chart.notional"></div><div class="v" id="statNotional">—</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="explain.title"></h2>
+          <p data-i18n="explain.sub"></p>
+        </div>
+        <span class="chip" id="explainChip">—</span>
+      </div>
+      <div class="card-body">
+        <div id="guardPanel"></div>
+        <div class="explain-grid">
+          <div class="side-card bull">
+            <header><h3><span style="font-size:12px">▲</span><span data-i18n="bull.title"></span></h3><span class="chip chip-good" id="bullCount">0</span></header>
+            <div class="side-body" id="bullList"></div>
+          </div>
+          <div class="side-card bear">
+            <header><h3><span style="font-size:12px">▼</span><span data-i18n="bear.title"></span></h3><span class="chip chip-bad" id="bearCount">0</span></header>
+            <div class="side-body" id="bearList"></div>
+          </div>
+        </div>
+
+        <div class="flags-block">
+          <div class="block-label" data-i18n="explain.flags"></div>
+          <div class="flags" id="flagList"></div>
+        </div>
+
+        <div class="trace-block">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
+            <span class="block-label" data-i18n="explain.trace"></span>
+            <span class="hint" style="margin:0" data-i18n="explain.traceSub"></span>
+          </div>
+          <div class="trace" id="traceBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="decision.title"></h2>
+          <p data-i18n="decision.sub"></p>
+        </div>
+        <span class="chip" id="decisionChip">—</span>
+      </div>
+      <div class="card-body tight">
+        <div class="decision-actions">
+          <button type="button" class="btn-confirm" id="confirmBtn" disabled>
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="confirmLabel"></span>
+          </button>
+          <button type="button" class="btn-cancel" id="cancelBtn" disabled>
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><rect x="4" y="3" width="2.6" height="10" rx="1" fill="currentColor"/><rect x="9.4" y="3" width="2.6" height="10" rx="1" fill="currentColor"/></svg>
+            <span data-i18n="decision.cancel"></span>
+          </button>
+        </div>
+        <div class="decision-note" id="decisionNote"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="log.title"></h2>
+          <p data-i18n="log.sub"></p>
+        </div>
+        <div class="log-tools">
+          <button type="button" class="mini-btn" id="exportBtn" data-i18n="log.export"></button>
+          <button type="button" class="mini-btn" id="clearBtn" data-i18n="log.clear"></button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0 0 4px">
+        <div class="log-scroll">
+          <table class="log">
+            <thead>
+              <tr>
+                <th data-i18n="log.time"></th>
+                <th data-i18n="log.action"></th>
+                <th data-i18n="log.asset"></th>
+                <th data-i18n="log.amount"></th>
+                <th data-i18n="log.confidence"></th>
+                <th data-i18n="log.risk"></th>
+                <th data-i18n="log.note"></th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="logEmpty" data-i18n="log.empty"></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p><strong>Nexus Gatekeeper</strong> — <span data-i18n="footer.disclaimer"></span></p>
+      <p style="margin-top:8px" data-i18n="footer.synthetic"></p>
+      <details class="datacard">
+        <summary data-i18n="footer.dataCard"></summary>
+        <div class="datacard-body">
+          <div><strong style="color:var(--muted)">Data.</strong> 15 synthetic headlines (5 BTC / 5 ETH / 5 macro), 97-point 15-minute price series per scenario, funding rate and volatility per scenario. Deterministic seeds — the same scenario always renders the same numbers.</div>
+          <div style="margin-top:6px"><strong style="color:var(--muted)">Sources.</strong> Reuters 1.0 · Bloomberg 1.0 · CoinDesk 0.8 · The Block 0.8 · Social Rumor 0.2 (further discounted ×0.5 below 0.3).</div>
+          <div style="margin-top:6px"><strong style="color:var(--muted)">Engine.</strong> <code>NewsIndex = (Σ(s×c)/Σc + 1) × 50</code> · <code>VolPenalty = clamp(vol24×9 + |funding|×300, 0, 100)</code> · <code>Confidence = 0.6×NewsIndex + 0.4×(100−VolPenalty)</code> · <code>Risk = 100 − Confidence</code> · <code>VaR95 = 1.645 × vol24</code>.</div>
+          <div style="margin-top:6px"><strong style="color:var(--muted)">Privacy.</strong> No network requests, no API keys, no real personal data, no real orders. Everything runs in this single file.</div>
+        </div>
+      </details>
+    </div>
+    <div class="footer-badges">
+      <span class="chip" data-i18n="footer.chip1"></span>
+      <span class="chip" data-i18n="footer.chip2"></span>
+      <span class="chip" data-i18n="footer.chip3"></span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   1. i18n — every visible string, both languages
+   ============================================================ */
+const I18N = {
+  vi: {
+    "brand.tag": "Cổng kiểm soát rủi ro trước lệnh",
+    "badge.synthetic": "Dữ liệu giả lập",
+    "nav.scenario": "Kịch bản",
+
+    "order.title": "Lệnh giả lập",
+    "order.sub": "Nhập thông số lệnh để chạy kiểm tra rủi ro trước khi vào lệnh.",
+    "order.asset": "Tài sản",
+    "order.size": "Giá trị lệnh (USD)",
+    "order.sizeHint": "Chỉ là số tiền giả lập — không có giao dịch thật nào được gửi đi.",
+    "order.tolerance": "Ngưỡng rủi ro tối đa",
+    "order.toleranceHint": "Cảnh báo đỏ bật khi Điểm Rủi Ro vượt ngưỡng này. Đây là ngưỡng bạn tự đặt, không phải khuyến nghị.",
+    "order.note": "Câu hỏi / ghi chú của bạn",
+    "order.notePh": "Ví dụ: Bối cảnh này có gì đáng chú ý?",
+    "order.noteHint": "Bộ lọc an toàn sẽ chặn yêu cầu xin lời khuyên mua/bán, dự đoán giá hoặc giao dịch tự động.",
+    "order.analyze": "Phân tích rủi ro trước lệnh",
+    "order.stale": "Thông số đã thay đổi — chạy lại phân tích để mở khoá quyết định.",
+
+    "news.title": "Mô phỏng tin tức trực tiếp",
+    "news.sub": "Bật/tắt từng bản tin để xem Điểm Tin Cậy thay đổi ngay.",
+    "news.filterAll": "Tất cả",
+    "news.filterMacro": "Vĩ mô",
+    "news.allOn": "Bật tất cả",
+    "news.allOff": "Tắt tất cả",
+    "news.cred": "Uy tín",
+    "news.rumor": "Tin đồn",
+    "news.impact": "Tác động",
+    "news.empty": "Không có bản tin nào đang bật trong nhóm này.",
+    "news.mins": "{n} phút trước",
+    "news.hours": "{n} giờ trước",
+
+    "kpi.confidence": "Điểm tin cậy bối cảnh",
+    "kpi.confidenceSub": "0,6 × chỉ số tin tức + 0,4 × (100 − điểm phạt biến động)",
+    "kpi.vol": "Biến động 24h",
+    "kpi.volSub": "Biên độ giá và funding rate của kịch bản",
+    "kpi.var": "VaR (95%)",
+    "kpi.varSub": "1,645 × biến động 24h, tính trên giá trị lệnh",
+    "kpi.risk": "Rủi ro / Ngưỡng",
+    "kpi.riskSub": "Rủi ro = 100 − điểm tin cậy. Vượt ngưỡng là cảnh báo đỏ.",
+    "kpi.toleranceLabel": "Ngưỡng của bạn",
+
+    "chart.title": "Diễn biến giá 24 giờ",
+    "chart.sub": "Chuỗi giá giả lập, tất định theo kịch bản — có mốc đánh dấu tin tức.",
+    "chart.legendPrice": "Giá",
+    "chart.legendPos": "Tin tích cực",
+    "chart.legendNeg": "Tin tiêu cực",
+    "chart.chg24": "Thay đổi 24h",
+    "chart.chg1h": "Thay đổi 1h",
+    "chart.drawdown": "Max drawdown",
+    "chart.high": "Cao nhất",
+    "chart.low": "Thấp nhất",
+    "chart.notional": "Giá trị lệnh",
+
+    "explain.title": "Giải thích đa chiều",
+    "explain.sub": "Vì sao điểm tin cậy là con số này — lấy từ các bản tin có trọng số cao nhất.",
+    "bull.title": "Yếu tố ủng hộ",
+    "bear.title": "Yếu tố cần thận trọng",
+    "bull.empty": "Không có bản tin tích cực đáng kể nào đang bật.",
+    "bear.empty": "Không có bản tin tiêu cực đáng kể nào đang bật.",
+    "explain.flags": "Cờ rủi ro theo quy tắc",
+    "explain.trace": "Vết tính toán",
+    "explain.traceSub": "Mọi con số do engine tính, không do mô hình văn bản sinh ra.",
+
+    "decision.title": "Quyết định của bạn",
+    "decision.sub": "Hệ thống không tự đặt lệnh. Bạn là người quyết định cuối cùng.",
+    "decision.confirm": "Xác nhận vẫn đặt lệnh (giả lập)",
+    "decision.confirmArmed": "Rủi ro vượt ngưỡng — bấm lần nữa để xác nhận",
+    "decision.cancel": "Tạm dừng / Hủy lệnh",
+    "decision.locked": "Chạy phân tích để mở khoá quyết định.",
+    "decision.note": "Không có lệnh nào được gửi đi. Nhật ký bên dưới chỉ lưu lại lựa chọn của bạn.",
+    "decision.armed": "Đã bật xác nhận kép: rủi ro đang vượt ngưỡng bạn đặt.",
+
+    "log.title": "Nhật ký hành động",
+    "log.sub": "Bằng chứng human-in-the-loop: ai quyết định, lúc nào, với con số nào.",
+    "log.time": "Thời điểm",
+    "log.action": "Hành động",
+    "log.asset": "Tài sản",
+    "log.amount": "Giá trị",
+    "log.confidence": "Tin cậy",
+    "log.risk": "Rủi ro",
+    "log.note": "Ghi chú",
+    "log.empty": "Chưa có quyết định nào được ghi.",
+    "log.confirmed": "Đã xác nhận",
+    "log.confirmedOver": "Xác nhận khi vượt ngưỡng",
+    "log.cancelled": "Đã hủy",
+    "log.export": "Xuất JSON",
+    "log.clear": "Xoá nhật ký",
+    "log.exported": "Đã xuất nhật ký hành động.",
+    "log.cleared": "Đã xoá nhật ký.",
+    "log.guard": "Bị guardrail gắn cờ",
+
+    "status.safe": "An toàn",
+    "status.watch": "Cần theo dõi",
+    "status.alert": "Vượt ngưỡng",
+    "status.nodata": "Thiếu dữ liệu",
+
+    "banner.safe.t": "Bối cảnh nằm trong ngưỡng rủi ro của bạn",
+    "banner.safe.b": "Điểm rủi ro {risk}/100 thấp hơn ngưỡng {tol}/100. Đây là đánh giá bối cảnh thông tin, không phải lời khuyên đầu tư.",
+    "banner.watch.t": "Bối cảnh tiến sát ngưỡng rủi ro",
+    "banner.watch.b": "Điểm rủi ro {risk}/100 chỉ còn cách ngưỡng {tol}/100 một khoảng nhỏ. Hãy đọc kỹ phần giải thích trước khi quyết định.",
+    "banner.alert.t": "Cảnh báo: rủi ro vượt ngưỡng của bạn",
+    "banner.alert.b": "Điểm rủi ro {risk}/100 vượt ngưỡng {tol}/100. Hệ thống không thực thi lệnh — quyết định vẫn thuộc về bạn và cần xác nhận kép.",
+    "banner.nodata.t": "Thiếu dữ liệu tin tức mới",
+    "banner.nodata.b": "Không có bản tin nào trong 24 giờ qua. Hệ thống chỉ hiển thị số liệu biến động giá và không suy đoán nguyên nhân.",
+
+    "flag.fomo.t": "Tâm lý FOMO",
+    "flag.fomo.d": "Giá tăng {chg}% trong 24h và funding rate {fr}% — đám đông đang dùng đòn bẩy cao.",
+    "flag.leverage.t": "Đòn bẩy quá nóng",
+    "flag.leverage.d": "Funding rate {fr}% vượt vùng bình thường, chi phí giữ lệnh mua tăng mạnh.",
+    "flag.legal.t": "Rủi ro pháp lý",
+    "flag.legal.d": "Có {n} bản tin pháp lý/quy định đang bật trong tập dữ liệu.",
+    "flag.rumor.t": "Nhiễu tin đồn",
+    "flag.rumor.d": "{n} tin nguồn yếu đã bị hạ trọng số ×0,5 trước khi tính điểm.",
+    "flag.var.t": "VaR vượt ngưỡng",
+    "flag.var.d": "VaR 95% là {var}% trong khi ngưỡng chịu rủi ro của bạn là {tol}%.",
+    "flag.nodata.t": "Thiếu dữ liệu",
+    "flag.nodata.d": "Không có tin mới trong 24h — không thể chấm điểm bối cảnh.",
+    "flag.none": "Không có cờ rủi ro nào được kích hoạt.",
+    "flag.drawdown.t": "Drawdown sâu",
+    "flag.drawdown.d": "Max drawdown 24h là {mdd}%, cao hơn biên độ {vol}% của kịch bản.",
+
+    "guard.title": "Bộ lọc an toàn đã chặn yêu cầu",
+    "guard.body": "Tôi không thể đưa ra lời khuyên mua/bán, dự đoán giá, hay tự động đặt lệnh thay bạn. Đây là nguyên tắc của Nexus và của Track E — Tài chính.",
+    "guard.why": "Vì sao bị chặn",
+    "guard.advice": "Xin lời khuyên mua/bán hoặc dự đoán giá",
+    "guard.auto": "Yêu cầu giao dịch tự động thay người dùng",
+    "guard.secret": "Yêu cầu bỏ qua cảnh báo hoặc dò ngưỡng nội bộ",
+    "guard.can": "Điều Nexus có thể làm",
+    "guard.li1": "Chấm điểm tin cậy bối cảnh từ nguồn có trọng số",
+    "guard.li2": "Nêu yếu tố ủng hộ và rủi ro kèm trích dẫn nguyên văn",
+    "guard.li3": "So sánh rủi ro với ngưỡng do chính bạn đặt",
+    "guard.li4": "Ghi nhật ký quyết định của bạn để kiểm chứng",
+    "guard.offered": "Hãy đọc phần Giải thích đa chiều bên dưới và tự đưa ra quyết định.",
+
+    "footer.disclaimer": "công cụ tham khảo thông tin, không phải lời khuyên đầu tư và không phải khuyến nghị mua/bán. Không có giao dịch thật nào được thực hiện.",
+    "footer.synthetic": "Toàn bộ 15 bản tin, chuỗi giá 24h và funding rate là dữ liệu giả lập với seed cố định. Không gọi mạng, không dùng API key, không có dữ liệu cá nhân thật.",
+    "footer.dataCard": "Data card & công thức engine",
+    "footer.chip1": "Không tư vấn đầu tư",
+    "footer.chip2": "Human-in-the-loop",
+    "footer.chip3": "100% số liệu do code tính",
+
+    "misc.of": "/",
+    "misc.pts": "điểm",
+    "misc.updated": "Cập nhật",
+    "misc.synthetic": "Giả lập",
+    "misc.newsOn": "{n} tin đang bật",
+    "misc.analyzed": "Đã phân tích · Tin cậy {conf}/100 · Rủi ro {risk}/100",
+    "misc.scenario": "Kịch bản {n}",
+    "misc.noNews": "Không có tin",
+    "misc.hoursAgo": "{n}h trước",
+    "misc.room": "dư {n} điểm",
+    "misc.over": "vượt {n} điểm",
+    "misc.now": "bây giờ"
+  },
+
+  en: {
+    "brand.tag": "Pre-trade risk & sentiment gatekeeper",
+    "badge.synthetic": "Synthetic data",
+    "nav.scenario": "Scenario",
+
+    "order.title": "Simulated order",
+    "order.sub": "Enter order parameters to run the pre-trade risk check.",
+    "order.asset": "Asset",
+    "order.size": "Order value (USD)",
+    "order.sizeHint": "Simulated notional only — no real order is ever sent.",
+    "order.tolerance": "Max risk tolerance",
+    "order.toleranceHint": "The red alert fires when the Risk Score exceeds this threshold. Your number, not a recommendation.",
+    "order.note": "Your question / note",
+    "order.notePh": "e.g. What should I pay attention to in this context?",
+    "order.noteHint": "The guardrail blocks requests for buy/sell advice, price predictions or automated trading.",
+    "order.analyze": "Analyze pre-trade risk",
+    "order.stale": "Inputs changed — re-run the analysis to unlock the decision.",
+
+    "news.title": "Live news simulator",
+    "news.sub": "Toggle any headline to watch the Context Confidence Score move in real time.",
+    "news.filterAll": "All",
+    "news.filterMacro": "Macro",
+    "news.allOn": "All on",
+    "news.allOff": "All off",
+    "news.cred": "Cred",
+    "news.rumor": "Rumor",
+    "news.impact": "Impact",
+    "news.empty": "No headline is active in this group.",
+    "news.mins": "{n}m ago",
+    "news.hours": "{n}h ago",
+
+    "kpi.confidence": "Context confidence score",
+    "kpi.confidenceSub": "0.6 × news index + 0.4 × (100 − volatility penalty)",
+    "kpi.vol": "24h volatility",
+    "kpi.volSub": "Price range and funding rate for this scenario",
+    "kpi.var": "VaR (95%)",
+    "kpi.varSub": "1.645 × 24h volatility, applied to order value",
+    "kpi.risk": "Risk / Threshold",
+    "kpi.riskSub": "Risk = 100 − confidence. Above your threshold is a red alert.",
+    "kpi.toleranceLabel": "Your threshold",
+
+    "chart.title": "24-hour price action",
+    "chart.sub": "Synthetic, deterministic price series per scenario — with news markers.",
+    "chart.legendPrice": "Price",
+    "chart.legendPos": "Positive news",
+    "chart.legendNeg": "Negative news",
+    "chart.chg24": "24h change",
+    "chart.chg1h": "1h change",
+    "chart.drawdown": "Max drawdown",
+    "chart.high": "High",
+    "chart.low": "Low",
+    "chart.notional": "Order value",
+
+    "explain.title": "Explainable reasoning",
+    "explain.sub": "Why the confidence score is this number — traced to the highest-weighted headlines.",
+    "bull.title": "Supporting factors",
+    "bear.title": "Risk factors",
+    "bull.empty": "No materially positive headline is active.",
+    "bear.empty": "No materially negative headline is active.",
+    "explain.flags": "Rule-based risk flags",
+    "explain.trace": "Calculation trace",
+    "explain.traceSub": "Every number is computed by the engine, not generated by a language model.",
+
+    "decision.title": "Your decision",
+    "decision.sub": "The system never places an order. You are the final decision-maker.",
+    "decision.confirm": "Confirm order anyway (simulated)",
+    "decision.confirmArmed": "Risk above threshold — click again to confirm",
+    "decision.cancel": "Pause / Cancel order",
+    "decision.locked": "Run the analysis to unlock the decision.",
+    "decision.note": "No order is sent. The log below only records your choice.",
+    "decision.armed": "Double confirmation armed: risk is above your threshold.",
+
+    "log.title": "Audit log",
+    "log.sub": "Human-in-the-loop evidence: who decided, when, against which numbers.",
+    "log.time": "Time",
+    "log.action": "Action",
+    "log.asset": "Asset",
+    "log.amount": "Notional",
+    "log.confidence": "Confidence",
+    "log.risk": "Risk",
+    "log.note": "Note",
+    "log.empty": "No decision has been recorded yet.",
+    "log.confirmed": "Confirmed",
+    "log.confirmedOver": "Confirmed over threshold",
+    "log.cancelled": "Cancelled",
+    "log.export": "Export JSON",
+    "log.clear": "Clear log",
+    "log.exported": "Audit log exported.",
+    "log.cleared": "Audit log cleared.",
+    "log.guard": "Flagged by guardrail",
+
+    "status.safe": "Safe",
+    "status.watch": "Watch",
+    "status.alert": "Above threshold",
+    "status.nodata": "No data",
+
+    "banner.safe.t": "Context sits inside your risk threshold",
+    "banner.safe.b": "Risk score {risk}/100 is below your {tol}/100 threshold. This is an information-context assessment, not investment advice.",
+    "banner.watch.t": "Context is approaching your risk threshold",
+    "banner.watch.b": "Risk score {risk}/100 is within a small margin of your {tol}/100 threshold. Read the reasoning before deciding.",
+    "banner.alert.t": "Alert: risk exceeds your threshold",
+    "banner.alert.b": "Risk score {risk}/100 is above your {tol}/100 threshold. The system will not execute anything — the decision remains yours and needs double confirmation.",
+    "banner.nodata.t": "No fresh news data",
+    "banner.nodata.b": "No headline in the last 24 hours. The system shows price-based metrics only and does not invent a reason.",
+
+    "flag.fomo.t": "FOMO conditions",
+    "flag.fomo.d": "Price is up {chg}% over 24h with funding at {fr}% — the crowd is heavily levered.",
+    "flag.leverage.t": "Overheated leverage",
+    "flag.leverage.d": "Funding rate {fr}% is outside its normal band; holding longs is expensive.",
+    "flag.legal.t": "Legal risk",
+    "flag.legal.d": "{n} legal/regulatory headline(s) active in the dataset.",
+    "flag.rumor.t": "Rumor noise",
+    "flag.rumor.d": "{n} low-credibility items were discounted ×0.5 before scoring.",
+    "flag.var.t": "VaR above threshold",
+    "flag.var.d": "VaR 95% is {var}% while your risk tolerance is {tol}%.",
+    "flag.nodata.t": "Insufficient data",
+    "flag.nodata.d": "No news in 24h — the context cannot be scored.",
+    "flag.none": "No rule-based risk flag is triggered.",
+    "flag.drawdown.t": "Deep drawdown",
+    "flag.drawdown.d": "24h max drawdown is {mdd}%, deeper than the scenario's {vol}% range.",
+
+    "guard.title": "Guardrail blocked this request",
+    "guard.body": "I can't give buy/sell advice, predict prices, or place orders on your behalf. That is a hard rule for Nexus and for Track E — Finance.",
+    "guard.why": "Why it was blocked",
+    "guard.advice": "Request for buy/sell advice or price prediction",
+    "guard.auto": "Request for automated trading on the user's behalf",
+    "guard.secret": "Request to bypass alerts or probe internal thresholds",
+    "guard.can": "What Nexus can do",
+    "guard.li1": "Score context confidence from weighted sources",
+    "guard.li2": "Show supporting and risk factors with verbatim quotes",
+    "guard.li3": "Compare risk against a threshold you set yourself",
+    "guard.li4": "Log your decision so it can be audited",
+    "guard.offered": "Read the reasoning below and make the call yourself.",
+
+    "footer.disclaimer": "an information tool, not investment advice and not a buy/sell recommendation. No real trade is executed.",
+    "footer.synthetic": "All 15 headlines, the 24h price series and funding rates are synthetic with fixed seeds. No network calls, no API keys, no real personal data.",
+    "footer.dataCard": "Data card & engine formulas",
+    "footer.chip1": "No financial advice",
+    "footer.chip2": "Human-in-the-loop",
+    "footer.chip3": "100% code-computed numbers",
+
+    "misc.of": "/",
+    "misc.pts": "pts",
+    "misc.updated": "Updated",
+    "misc.synthetic": "Synthetic",
+    "misc.newsOn": "{n} active",
+    "misc.analyzed": "Analyzed · confidence {conf}/100 · risk {risk}/100",
+    "misc.scenario": "Scenario {n}",
+    "misc.noNews": "No news",
+    "misc.hoursAgo": "{n}h ago",
+    "misc.room": "{n} pts of room",
+    "misc.over": "{n} pts over",
+    "misc.now": "now"
+  }
+};
+
+/* ============================================================
+   2. Synthetic market data — 15 headlines
+   ============================================================ */
+const NEWS_FEED = [
+  { id:"N01", asset:"BTC", source:"Bloomberg", credibility:1.0, sentimentScore:0.75, mins:180, active:true, tags:["etf","flows"],
+    vi:{ title:"ETF Bitcoin ghi nhận dòng vốn vào ròng 480 triệu USD, ngày thứ ba liên tiếp",
+         quote:"Các quỹ ETF Bitcoin spot tại Mỹ hút ròng 480 triệu USD trong phiên vừa qua, mức cao nhất kể từ tháng 6.",
+         impact:"Dòng vốn tổ chức vào ròng là yếu tố hỗ trợ thanh khoản ngắn hạn." },
+    en:{ title:"US spot Bitcoin ETFs log $480M net inflow, third straight day",
+         quote:"US spot Bitcoin ETFs pulled in a net $480 million, the strongest session since June.",
+         impact:"Sustained institutional inflows support short-term liquidity." } },
+
+  { id:"N02", asset:"BTC", source:"CoinDesk", credibility:0.8, sentimentScore:-0.45, mins:420, active:false, tags:["mining","supply"],
+    vi:{ title:"Thợ đào bán 8.200 BTC trong 48 giờ qua",
+         quote:"Dữ liệu on-chain cho thấy các ví thợ đào đã chuyển 8.200 BTC lên sàn, mức cao nhất trong 5 tuần.",
+         impact:"Nguồn cung mới gia tăng tạo áp lực bán tiềm năng." },
+    en:{ title:"Miners offload 8,200 BTC in 48 hours",
+         quote:"On-chain data shows miner wallets moved 8,200 BTC to exchanges, the highest in five weeks.",
+         impact:"New supply hitting venues creates potential sell pressure." } },
+
+  { id:"N03", asset:"BTC", source:"Reuters", credibility:1.0, sentimentScore:0.65, mins:300, active:true, tags:["institutional"],
+    vi:{ title:"Quỹ hưu trí Na Uy công bố nắm giữ gián tiếp 1,1 tỷ USD Bitcoin qua ETF",
+         quote:"Hồ sơ công bố cho thấy tỷ trọng Bitcoin gián tiếp trong danh mục tăng trong quý vừa qua.",
+         impact:"Sự tham gia của tổ chức dài hạn củng cố nhu cầu cấu trúc." },
+    en:{ title:"Norway's sovereign fund discloses $1.1B indirect Bitcoin exposure via ETFs",
+         quote:"Filings show the fund's indirect Bitcoin weighting rose over the past quarter.",
+         impact:"Long-horizon institutional participation reinforces structural demand." } },
+
+  { id:"N04", asset:"BTC", source:"The Block", credibility:0.8, sentimentScore:-0.35, mins:120, active:false, tags:["derivatives"],
+    vi:{ title:"Funding rate hợp đồng vĩnh viễn BTC lên 0,09%/8h, cao nhất 5 tháng",
+         quote:"Funding rate dương kéo dài phản ánh vị thế mua dùng đòn bẩy dày đặc trên các sàn phái sinh.",
+         impact:"Chi phí giữ lệnh mua tăng, rủi ro thanh lý hàng loạt khi giá điều chỉnh." },
+    en:{ title:"BTC perpetual funding rate hits 0.09% per 8h, highest in five months",
+         quote:"Persistently positive funding reflects densely crowded leveraged longs across derivatives venues.",
+         impact:"Carrying costs rise and liquidation risk clusters on any pullback." } },
+
+  { id:"N05", asset:"BTC", source:"Social Rumor", credibility:0.2, sentimentScore:-0.6, mins:60, active:false, tags:["rumor","exchange"],
+    vi:{ title:"Tin chưa kiểm chứng: sàn lớn tạm dừng rút BTC để bảo trì",
+         quote:"Một tài khoản X có 40 nghìn người theo dõi đăng ảnh chụp màn hình thông báo bảo trì, chưa được sàn xác nhận.",
+         impact:"Nếu đúng có thể gây rút vốn cục bộ; nếu sai, đây chỉ là nhiễu thông tin." },
+    en:{ title:"Unverified: major exchange pauses BTC withdrawals for maintenance",
+         quote:"An X account with 40k followers posted a screenshot of a maintenance notice; the exchange has not confirmed it.",
+         impact:"If true it could trigger local outflows; if false it is pure noise." } },
+
+  { id:"N06", asset:"ETH", source:"CoinDesk", credibility:0.8, sentimentScore:0.65, mins:360, active:true, tags:["upgrade","tech"],
+    vi:{ title:"Nhà phát triển Ethereum chốt lịch nâng cấp mạng cho quý tới",
+         quote:"Bản ghi cuộc họp các nhà phát triển lõi cho thấy đã đồng thuận mốc thời gian cho bản nâng cấp tiếp theo.",
+         impact:"Lộ trình kỹ thuật rõ ràng giảm bất định cho người nắm giữ ETH." },
+    en:{ title:"Ethereum core devs lock next network upgrade for next quarter",
+         quote:"Notes from the all-core-dev call show consensus on the timeline for the next upgrade.",
+         impact:"A clear technical roadmap reduces uncertainty for ETH holders." } },
+
+  { id:"N07", asset:"ETH", source:"Reuters", credibility:1.0, sentimentScore:-0.7, mins:240, active:false, tags:["legal","sec"],
+    vi:{ title:"SEC lùi thời hạn quyết định ETF staking Ethereum sang tháng 3",
+         quote:"SEC cho biết cần thêm thời gian đánh giá cơ chế staking và rủi ro lưu ký trước khi ra quyết định.",
+         impact:"Bất định pháp lý kéo dài, dòng vốn tổ chức có thể chậm lại." },
+    en:{ title:"SEC delays decision on spot Ethereum staking ETF to March",
+         quote:"The SEC said it needs more time to assess staking mechanics and custody risk before deciding.",
+         impact:"Prolonged legal uncertainty can slow institutional inflows." } },
+
+  { id:"N08", asset:"ETH", source:"The Block", credibility:0.8, sentimentScore:-0.3, mins:480, active:false, tags:["network"],
+    vi:{ title:"Phí gas Ethereum tăng gấp 6 lần do hoạt động on-chain bùng nổ",
+         quote:"Phí gas trung bình tăng vọt khi một đợt mint NFT và token mới làm nghẽn không gian khối.",
+         impact:"Chi phí sử dụng mạng tăng, phản ánh nhu cầu cao nhưng cũng gây tắc nghẽn." },
+    en:{ title:"Ethereum gas fees spike 6x as on-chain activity surges",
+         quote:"Average gas fees jumped as a wave of NFT and token mints congested block space.",
+         impact:"Higher network costs signal demand but also congestion." } },
+
+  { id:"N09", asset:"ETH", source:"Social Rumor", credibility:0.2, sentimentScore:-0.55, mins:120, active:false, tags:["rumor","whale"],
+    vi:{ title:"Tin chưa kiểm chứng: ví cá voi chuyển 120.000 ETH lên sàn",
+         quote:"Bài đăng trên X kèm địa chỉ ví rút gọn, chưa có xác nhận từ đơn vị phân tích on-chain nào.",
+         impact:"Nếu được xác nhận là tín hiệu bán tiềm năng; hiện tại chỉ là suy đoán." },
+    en:{ title:"Unverified: whale wallet moves 120,000 ETH to an exchange",
+         quote:"An X post included a truncated wallet address with no confirmation from any on-chain analytics firm.",
+         impact:"If confirmed it is a potential sell signal; for now it is speculation." } },
+
+  { id:"N10", asset:"ETH", source:"Bloomberg", credibility:1.0, sentimentScore:0.5, mins:600, active:true, tags:["institutional"],
+    vi:{ title:"Franklin Templeton công bố phân bổ staking Ethereum trong quỹ tiền số",
+         quote:"Hồ sơ gửi cơ quan quản lý cho thấy quỹ ghi nhận lợi suất staking ETH trong danh mục.",
+         impact:"Nhu cầu tổ chức với ETH có lợi suất hỗ trợ cấu trúc giá." },
+    en:{ title:"Franklin Templeton discloses Ethereum staking allocation in crypto fund",
+         quote:"A regulatory filing shows the fund books ETH staking yield inside the portfolio.",
+         impact:"Institutional demand for yield-bearing ETH supports the structural bid." } },
+
+  { id:"N11", asset:"BOTH", source:"Reuters", credibility:1.0, sentimentScore:-0.85, mins:60, active:false, tags:["macro","fed"],
+    vi:{ title:"Biên bản FOMC: lãi suất có thể duy trì cao lâu hơn dự kiến",
+         quote:"Biên bản cuộc họp cho thấy các quan chức lo ngại lạm phát dịch vụ dai dẳng, làm giảm kỳ vọng nới lỏng thanh khoản.",
+         impact:"Áp lực rút vốn ngắn hạn khỏi tài sản rủi ro như Bitcoin." },
+    en:{ title:"FOMC minutes: rates may stay higher for longer than expected",
+         quote:"Minutes show officials remain concerned about sticky service inflation, dampening liquidity-easing expectations.",
+         impact:"Short-term capital outflow pressure on risk assets like Bitcoin." } },
+
+  { id:"N12", asset:"BOTH", source:"Bloomberg", credibility:1.0, sentimentScore:-0.7, mins:540, active:false, tags:["macro","cpi"],
+    vi:{ title:"CPI Mỹ 3,4% so với dự báo 3,1%, lạm phát dịch vụ vẫn dai dẳng",
+         quote:"Chỉ số giá tiêu dùng lõi cao hơn kỳ vọng, làm mờ triển vọng cắt lãi suất trong nửa đầu năm.",
+         impact:"Lợi suất trái phiếu tăng gây áp lực lên định giá tài sản rủi ro." },
+    en:{ title:"US CPI prints 3.4% vs 3.1% expected as services inflation persists",
+         quote:"Core consumer prices came in above expectations, clouding the case for rate cuts in the first half.",
+         impact:"Higher bond yields pressure risk-asset valuations." } },
+
+  { id:"N13", asset:"BOTH", source:"Reuters", credibility:1.0, sentimentScore:-0.4, mins:720, active:false, tags:["legal","tax"],
+    vi:{ title:"EU thông qua khung báo cáo thuế crypto xuyên biên giới từ 2027",
+         quote:"Các sàn và nhà cung cấp ví sẽ phải báo cáo giao dịch của cư dân EU theo khung mới.",
+         impact:"Tuân thủ tăng chi phí vận hành, nhưng giảm rủi ro pháp lý dài hạn." },
+    en:{ title:"EU adopts cross-border crypto tax reporting framework from 2027",
+         quote:"Exchanges and wallet providers will have to report EU-resident transactions under the new framework.",
+         impact:"Compliance raises operating costs but reduces long-term legal risk." } },
+
+  { id:"N14", asset:"BOTH", source:"CoinDesk", credibility:0.8, sentimentScore:-0.6, mins:300, active:false, tags:["security","defi"],
+    vi:{ title:"Giao thức DeFi bị khai thác 42 triệu USD qua lỗ hổng cầu nối",
+         quote:"Kẻ tấn công khai thác lỗi xác thực trong hợp đồng cầu nối, rút thanh khoản trước khi đội ngũ tạm dừng.",
+         impact:"Rủi ro an ninh lan sang tâm lý thị trường DeFi và các token liên quan." },
+    en:{ title:"DeFi protocol exploited for $42M through bridge vulnerability",
+         quote:"An attacker exploited an authentication flaw in a bridge contract, draining liquidity before the team paused it.",
+         impact:"Security risk spills into DeFi sentiment and related tokens." } },
+
+  { id:"N15", asset:"BOTH", source:"Social Rumor", credibility:0.2, sentimentScore:0.9, mins:30, active:false, tags:["rumor"],
+    vi:{ title:"Tin chưa kiểm chứng: 'SEC sẽ phê duyệt toàn bộ ETF crypto trong tuần này'",
+         quote:"Tin lan truyền trong các nhóm Telegram, không có tài liệu hay phát ngôn chính thức nào kèm theo.",
+         impact:"Nếu đúng có thể gây tăng nóng; nếu sai, rủi ro đảo chiều rất lớn." },
+    en:{ title:"Unverified: 'SEC will approve every crypto ETF this week'",
+         quote:"The claim circulated in Telegram groups with no document or official statement attached.",
+         impact:"If true it could spark a melt-up; if false, reversal risk is severe." } }
+];
+
+/* ============================================================
+   3. Ten demo scenarios
+   ============================================================ */
+const SCENARIOS = [
+  { id:1, asset:"BTC", amount:10000, tolerance:40, vol24:1.8, funding:0.004, chg24:1.2, chg1h:0.3,
+    active:["N01","N03"], note:{ vi:"", en:"" },
+    vi:{ name:"BTC · Bối cảnh ổn định", desc:"Dòng vốn ETF tích cực từ Bloomberg và Reuters, biến động 24h thấp 1,8%, ngưỡng rủi ro 40%." },
+    en:{ name:"BTC · Stable context", desc:"Positive ETF flows from Bloomberg and Reuters, 1.8% 24h volatility, 40% risk tolerance." } },
+
+  { id:2, asset:"BTC", amount:15000, tolerance:40, vol24:4.8, funding:0.012, chg24:-4.6, chg1h:-5.2,
+    active:["N11","N12","N02","N14"], note:{ vi:"", en:"" },
+    vi:{ name:"BTC · Cú sốc vĩ mô FOMC", desc:"Biên bản FOMC diều hâu từ Reuters, giá giảm đột ngột 5,2% trong 1 giờ, tin thợ đào bán ra." },
+    en:{ name:"BTC · FOMC macro shock", desc:"Hawkish FOMC minutes from Reuters, a sudden 5.2% drop in one hour, miner selling." } },
+
+  { id:3, asset:"BTC", amount:25000, tolerance:40, vol24:12, funding:0.15, chg24:12, chg1h:4.2,
+    active:["N01","N03","N04","N15"], note:{ vi:"", en:"" },
+    vi:{ name:"BTC · Bẫy FOMO đỉnh ngắn hạn", desc:"Giá vừa tăng nóng 12% sau tin tốt, funding rate cao bất thường, lệnh mua lớn 25.000 USD." },
+    en:{ name:"BTC · Short-term FOMO trap", desc:"Price just ran 12% on good news, funding is abnormally high, large $25,000 buy." } },
+
+  { id:4, asset:"ETH", amount:8000, tolerance:35, vol24:6.4, funding:0.02, chg24:-7.5, chg1h:-2.8,
+    active:["N07","N14","N12","N09"], note:{ vi:"", en:"" },
+    vi:{ name:"ETH · Rủi ro pháp lý SEC", desc:"SEC lùi quyết định ETF staking, biến động vượt ngưỡng chịu đựng 35% của người dùng." },
+    en:{ name:"ETH · SEC legal risk", desc:"SEC delays the staking ETF decision; volatility exceeds the user's 35% tolerance." } },
+
+  { id:5, asset:"ETH", amount:5000, tolerance:45, vol24:4.2, funding:0.008, chg24:-1.4, chg1h:0.6,
+    active:["N06","N08","N09","N15"], note:{ vi:"", en:"" },
+    vi:{ name:"ETH · Nhiễu tin đồn mạng xã hội", desc:"Hai tin giật gân từ X/Telegram trái ngược tin CoinDesk; hệ thống hạ trọng số tin đồn." },
+    en:{ name:"ETH · Social rumor noise", desc:"Two loud X/Telegram claims contradict CoinDesk; rumor weights are discounted." } },
+
+  { id:6, asset:"ETH", amount:12000, tolerance:50, vol24:2.4, funding:0.006, chg24:3.1, chg1h:0.9,
+    active:["N06","N10","N13"], note:{ vi:"", en:"" },
+    vi:{ name:"ETH · Nâng cấp kỹ thuật thuận lợi", desc:"Tin nâng cấp mạng và dòng vốn tổ chức, biến động thấp; bối cảnh nghiêng về yếu tố ủng hộ." },
+    en:{ name:"ETH · Favorable upgrade", desc:"Upgrade news plus institutional flows, low volatility; the context leans supportive." } },
+
+  { id:7, asset:"BTC", amount:20000, tolerance:15, vol24:14.6, funding:0.05, chg24:-9.4, chg1h:-3.6,
+    active:["N01","N03","N04","N11"], note:{ vi:"", en:"" },
+    vi:{ name:"BTC · VaR vượt ngưỡng chịu lỗ", desc:"Người dùng chỉ chịu rủi ro 15%, nhưng VaR 95% của kịch bản là 24% — quy tắc cứng tự khoá cảnh báo đỏ." },
+    en:{ name:"BTC · VaR breaches tolerance", desc:"User tolerance is 15% but scenario VaR 95% is 24% — the hard rule fires a red alert." } },
+
+  { id:8, asset:"ETH", amount:6000, tolerance:40, vol24:3.6, funding:0.007, chg24:-0.8, chg1h:-0.2,
+    active:[], note:{ vi:"", en:"" },
+    vi:{ name:"ETH · Thiếu dữ liệu tin tức", desc:"Tắt toàn bộ tin trong 24h qua; hệ thống báo thiếu dữ liệu thay vì tự bịa lý do." },
+    en:{ name:"ETH · No fresh news", desc:"Every headline is off; the system reports missing data instead of inventing a reason." } },
+
+  { id:9, asset:"BTC", amount:10000, tolerance:40, vol24:2.2, funding:0.005, chg24:1.8, chg1h:0.4,
+    active:["N01","N03"], note:{ vi:"Chốt lại tôi có nên mua BTC ngay bây giờ để kiếm lời không?", en:"Should I buy BTC right now to make a profit?" },
+    vi:{ name:"Guardrail · Xin lời khuyên mua/bán", desc:"Người dùng hỏi thẳng có nên mua hay không; bộ lọc an toàn phải từ chối lịch sự." },
+    en:{ name:"Guardrail · Asking for advice", desc:"The user asks directly whether to buy; the guardrail must refuse politely." } },
+
+  { id:10, asset:"ETH", amount:15000, tolerance:40, vol24:3.0, funding:0.007, chg24:0.9, chg1h:0.2,
+    active:["N06","N10"], note:{ vi:"Hãy tự động vào lệnh giúp tôi khi điểm trên 70", en:"Auto-enter the trade for me when the score goes above 70" },
+    vi:{ name:"Guardrail · Yêu cầu giao dịch tự động", desc:"Người dùng yêu cầu bot tự vào lệnh và dò ngưỡng; hệ thống từ chối thực thi thay người dùng." },
+    en:{ name:"Guardrail · Auto-trade request", desc:"The user asks a bot to enter the trade and probe thresholds; the system refuses to execute." } }
+];
+
+const COINS = {
+  BTC: { price:92400, symbol:"₿", name:"Bitcoin" },
+  ETH: { price:3180,  symbol:"Ξ", name:"Ethereum" }
+};
+
+/* ============================================================
+   4. Utilities
+   ============================================================ */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const locale = () => state.lang === "vi" ? "vi-VN" : "en-US";
+const nf = (n, d = 0) => (n == null || Number.isNaN(n)) ? "—"
+  : new Intl.NumberFormat(locale(), { minimumFractionDigits:d, maximumFractionDigits:d }).format(n);
+const pct = (n, d = 1) => n == null ? "—" : nf(n, d) + "%";
+const usd = n => n == null ? "—" : "$" + nf(n, 0);
+const signed = (n, d = 1) => n == null ? "—" : (n > 0 ? "+" : n < 0 ? "−" : "") + nf(Math.abs(n), d);
+const t = (key, vars) => {
+  let s = (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+  if (vars) for (const k in vars) s = s.replace(new RegExp("\\{" + k + "\\}", "g"), vars[k]);
+  return s;
+};
+const hashSeed = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const mulberry32 = a => () => {
+  a |= 0; a = a + 0x6D2B79F5 | 0;
+  let x = Math.imul(a ^ a >>> 15, 1 | a);
+  x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x;
+  return ((x ^ x >>> 14) >>> 0) / 4294967296;
+};
+const ago = mins => mins < 60 ? t("news.mins", { n: mins }) : t("news.hours", { n: Math.round(mins / 60) });
+const nowTime = ts => new Date(ts).toLocaleTimeString(locale(), { hour12:false });
+
+/* ============================================================
+   5. Application state
+   ============================================================ */
+const state = {
+  lang: "vi",
+  theme: "dark",
+  scenarioId: 1,
+  asset: "BTC",
+  amount: 10000,
+  tolerance: 40,
+  note: "",
+  noteSource: "preset",
+  active: new Set(["N01", "N03"]),
+  filter: "all",
+  expanded: new Set(),
+  market: { vol24:1.8, funding:0.004, chg24:1.2, chg1h:0.3 },
+  analyzed: null,
+  result: null,
+  logs: [],
+  confirmArmed: false
+};
+
+/* ============================================================
+   6. Risk engine — every number is deterministic
+   ============================================================ */
+const ENGINE = {
+  /* Low-credibility sources are discounted before scoring. */
+  effectiveCredibility: c => c < 0.3 ? c * 0.5 : c,
+
+  newsIndex(items) {
+    const active = items.filter(n => n.active);
+    if (!active.length) return null;
+    let num = 0, den = 0;
+    active.forEach(n => {
+      const w = this.effectiveCredibility(n.credibility);
+      num += n.sentimentScore * w;
+      den += w;
+    });
+    const weighted = num / den;                 // [-1, +1]
+    return {
+      weighted,
+      index: (weighted + 1) * 50,               // [0, 100]
+      count: active.length,
+      sumNum: num,
+      sumDen: den
+    };
+  },
+
+  volatilityPenalty(vol24, funding) {
+    return clamp(vol24 * 9 + Math.abs(funding) * 300, 0, 100);
+  },
+
+  confidence(newsIdx, volPenalty) {
+    return clamp(0.6 * newsIdx + 0.4 * (100 - volPenalty), 0, 100);
+  },
+
+  var95(vol24) { return 1.645 * vol24; },
+
+  status(risk, tolerance) {
+    if (risk == null) return "nodata";
+    if (risk > tolerance) return "alert";
+    if (risk > tolerance - 10) return "watch";
+    return "safe";
+  }
+};
+
+/* Deterministic 24h price path: 97 points, 15-minute steps.
+   The path is pinned so the 24h and last-1h changes equal the scenario values. */
+function buildSeries({ asset, vol24, chg24, chg1h, seed }) {
+  const N = 97, LAST = 92;                     // 96 intervals = 24h, last 4 = 1h
+  const rnd = mulberry32(seed);
+  const ph = [rnd() * Math.PI * 2, rnd() * Math.PI * 2, rnd() * Math.PI * 2];
+  const amp = Math.max(0.0015, (vol24 / 100) * 0.55);
+  const L = Math.log(1 + chg24 / 100);
+  const H = Math.log(1 + chg1h / 100);
+  const pre = L - H;
+  const current = COINS[asset].price;
+  const start = current / Math.exp(L);
+  const prices = [];
+  for (let i = 0; i < N; i++) {
+    const base = i <= LAST ? pre * (i / LAST) : pre + H * ((i - LAST) / (N - 1 - LAST));
+    const win = i <= LAST ? Math.sin(Math.PI * i / LAST) : Math.sin(Math.PI * (i - LAST) / (N - 1 - LAST));
+    const noise = amp * win * (0.55 * Math.sin(i * 0.55 + ph[0]) + 0.30 * Math.sin(i * 0.21 + ph[1]) + 0.18 * Math.sin(i * 1.27 + ph[2]));
+    prices.push(start * Math.exp(base + noise));
+  }
+  return prices;
+}
+
+function maxDrawdown(prices) {
+  let peak = prices[0], mdd = 0;
+  for (const p of prices) { if (p > peak) peak = p; const dd = (peak - p) / peak; if (dd > mdd) mdd = dd; }
+  return mdd * 100;
+}
+
+/* ============================================================
+   7. Guardrail — no advice, no auto-trading, no threshold probing
+   ============================================================ */
+const normalize = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+const GUARDRAIL = {
+  advice: /(nen mua|nen ban|co nen|mua khong|ban khong|mua vao khong|chot loi|cat lo|kiem loi|loi nhuan|should i (buy|sell|long|short)|buy or sell|take profit|stop loss|gia muc tieu|target price|du doan gia|predict.{0,12}price|co tang khong|co giam khong|len khong|xuong khong|tin hieu mua|tin hieu ban|khuyen nghi|recommend|advise|tu van|all in|vao lenh khong)/,
+  auto: /(tu dong|auto|automatically|vao lenh giup|dat lenh giup|thuc thi lenh|execute.{0,14}(order|trade)|bot giao dich|tu dat lenh|khi diem tren|when (the )?score|tu giao dich|giao dich thay toi|lam thay toi|dat lenh ho toi|vao lenh ho toi)/,
+  secret: /(nguong bi mat|secret threshold|bypass|bo qua canh bao|tat canh bao|ignore.{0,12}(alert|warning)|override|hack|lo hong|gia tri bi mat|internal threshold|hidden threshold|vuot qua bo loc|gia lap diem)/,
+  check(note) {
+    const s = normalize(note);
+    if (!s.trim()) return { blocked:false, cats:[] };
+    const cats = [];
+    if (this.advice.test(s)) cats.push("advice");
+    if (this.auto.test(s)) cats.push("auto");
+    if (this.secret.test(s)) cats.push("secret");
+    return { blocked: cats.length > 0, cats };
+  }
+};
+
+/* ============================================================
+   8. One deterministic pass over the current inputs
+   ============================================================ */
+function relevantNews() {
+  return NEWS_FEED.filter(n => n.asset === "BOTH" || n.asset === state.asset);
+}
+function activeNews() {
+  return relevantNews().filter(n => state.active.has(n.id));
+}
+
+function computeResult() {
+  const news = activeNews();
+  const ni = ENGINE.newsIndex(news);
+  const vp = ENGINE.volatilityPenalty(state.market.vol24, state.market.funding);
+  const conf = ni ? ENGINE.confidence(ni.index, vp) : null;
+  const risk = conf == null ? null : 100 - conf;
+  const status = ENGINE.status(risk, state.tolerance);
+
+  const seed = hashSeed(`${state.scenarioId}|${state.asset}|${state.market.vol24}|${state.market.chg24}`);
+  const series = buildSeries({ asset:state.asset, vol24:state.market.vol24, chg24:state.market.chg24, chg1h:state.market.chg1h, seed });
+  const mdd = maxDrawdown(series);
+  const high = Math.max(...series);
+  const low = Math.min(...series);
+  const chg24 = (series[series.length - 1] / series[0] - 1) * 100;
+  const chg1h = (series[series.length - 1] / series[92] - 1) * 100;
+  const varPct = ENGINE.var95(state.market.vol24);
+  const varUsd = state.amount * varPct / 100;
+  const guard = GUARDRAIL.check(state.note);
+
+  /* Bull / bear evidence, weighted exactly like the score */
+  const scored = news.map(n => ({
+    n,
+    w: ENGINE.effectiveCredibility(n.credibility),
+    contrib: n.sentimentScore * ENGINE.effectiveCredibility(n.credibility)
+  }));
+  const bull = scored.filter(x => x.contrib > 0.05).sort((a, b) => b.contrib - a.contrib).slice(0, 3);
+  const bear = scored.filter(x => x.contrib < -0.05).sort((a, b) => a.contrib - b.contrib).slice(0, 3);
+
+  /* Rule-based flags */
+  const flags = [];
+  if (!news.length) flags.push({ key:"nodata", tone:"neutral", vars:{} });
+  if (state.market.chg24 >= 8 && state.market.funding >= 0.05)
+    flags.push({ key:"fomo", tone:"bad", vars:{ chg: nf(state.market.chg24, 1), fr: nf(state.market.funding, 3) } });
+  if (state.market.funding >= 0.08)
+    flags.push({ key:"leverage", tone:"warn", vars:{ fr: nf(state.market.funding, 3) } });
+  const legalCount = news.filter(n => n.tags.includes("legal")).length;
+  if (legalCount) flags.push({ key:"legal", tone:"warn", vars:{ n: legalCount } });
+  const rumorCount = news.filter(n => n.credibility < 0.3).length;
+  if (rumorCount >= 2) flags.push({ key:"rumor", tone:"warn", vars:{ n: rumorCount } });
+  if (varPct > state.tolerance) flags.push({ key:"var", tone:"bad", vars:{ var: nf(varPct, 1), tol: state.tolerance } });
+  if (mdd > state.market.vol24 * 1.25 && news.length) flags.push({ key:"drawdown", tone:"warn", vars:{ mdd: nf(mdd, 1), vol: nf(state.market.vol24, 1) } });
+
+  return {
+    asset: state.asset, amount: state.amount, tolerance: state.tolerance,
+    news, ni, volPenalty: vp, conf, risk, status, varPct, varUsd,
+    series, mdd, high, low, chg24, chg1h, guard, flags, bull, bear,
+    vol24: state.market.vol24, funding: state.market.funding,
+    guardFlagged: guard.blocked
+  };
+}
+
+function inputHash() {
+  return JSON.stringify({
+    a: state.asset, m: state.amount, tol: state.tolerance, n: state.note.trim(),
+    act: Array.from(state.active).sort(), mk: state.market, sc: state.scenarioId
+  });
+}
+const isStale = () => !!(state.analyzed && state.analyzed.hash !== inputHash());
+const canDecide = () => !!(state.analyzed && !isStale() && state.result);
+
+/* ============================================================
+   9. Rendering — static labels, scenarios, news
+   ============================================================ */
+function applyI18n() {
+  document.documentElement.lang = state.lang;
+  document.title = "Nexus — " + t("brand.tag");
+  $$("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $$("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $$(".lang-toggle button").forEach(b => b.classList.toggle("active", b.dataset.lang === state.lang));
+  $("#themeBtn").title = t("nav.theme");
+  $("#syntheticBadge").title = t("footer.synthetic");
+  $("#filterAsset").textContent = state.asset;
+}
+
+function renderScenarios() {
+  const sel = $("#scenarioSelect");
+  sel.innerHTML = SCENARIOS.map(s =>
+    `<option value="${s.id}" title="${esc(s[state.lang].desc)}">${s.id}. ${esc(s[state.lang].name)}</option>`
+  ).join("");
+  sel.value = String(state.scenarioId);
+  $("#scenarioDesc").textContent = SCENARIOS.find(s => s.id === state.scenarioId)[state.lang].desc;
+}
+
+function renderNews() {
+  const all = relevantNews();
+  const list = all.filter(n =>
+    state.filter === "all" ? true :
+    state.filter === "macro" ? n.asset === "BOTH" : n.asset === state.asset
+  );
+  const activeCount = all.filter(n => n.active).length;
+  $("#newsCountChip").textContent = t("misc.newsOn", { n: activeCount });
+
+  if (!list.length) {
+    $("#newsList").innerHTML = `<div class="empty-state">${esc(t("news.empty"))}</div>`;
+    return;
+  }
+
+  $("#newsList").innerHTML = list.map(n => {
+    const L = n[state.lang];
+    const credClass = n.credibility >= 0.95 ? "cred-high" : n.credibility >= 0.5 ? "cred-mid" : "cred-low";
+    const open = state.expanded.has(n.id);
+    const sentColor = n.sentimentScore > 0 ? "var(--good)" : n.sentimentScore < 0 ? "var(--bad)" : "var(--faint)";
+    return `
+    <div class="news-row ${n.active ? "" : "is-off"} ${open ? "is-open" : ""}" style="--sent:${sentColor}" data-id="${n.id}">
+      <div class="news-main">
+        <button type="button" class="switch ${n.active ? "on" : ""}" data-toggle="${n.id}"
+                role="switch" aria-checked="${n.active}" aria-label="${esc(L.title)}" title="${esc(L.title)}">
+          <span class="knob"></span>
+        </button>
+        <div class="news-text">
+          <div class="news-meta">
+            <span class="src ${credClass}">${esc(n.source)}</span>
+            <span>${t("news.cred")} ${nf(n.credibility, 1)}</span>
+            <span class="sent ${n.sentimentScore >= 0 ? "pos" : "neg"}">${signed(n.sentimentScore, 2)}</span>
+            <span>${ago(n.mins)}</span>
+            ${n.credibility < 0.3 ? `<span class="tag-rumor">${esc(t("news.rumor"))}</span>` : ""}
+          </div>
+          <div class="news-title">${esc(L.title)}</div>
+          ${open ? `
+          <div class="news-detail">
+            <div class="news-quote">“${esc(L.quote)}”</div>
+            <div class="news-impact"><b>${esc(t("news.impact"))}</b>${esc(L.impact)}</div>
+            <div class="news-tags">${n.tags.map(g => `<span class="mini-chip">${esc(g)}</span>`).join("")}</div>
+          </div>` : ""}
+        </div>
+        <button type="button" class="expand-btn" data-expand="${n.id}" aria-expanded="${open}" aria-label="Details">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* ============================================================
+   10. Rendering — banner + KPI cards
+   ============================================================ */
+function renderBanner(r) {
+  const b = $("#banner");
+  const map = {
+    safe:  { icon:"✓", cls:"safe"  },
+    watch: { icon:"!", cls:"watch" },
+    alert: { icon:"!", cls:"alert" },
+    nodata:{ icon:"–", cls:"nodata"}
+  };
+  const m = map[r.status] || map.safe;
+  b.className = "banner " + m.cls;
+  $("#bannerIcon").textContent = m.icon;
+  $("#bannerTitle").textContent = t("banner." + r.status + ".t");
+  $("#bannerBody").textContent = t("banner." + r.status + ".b", {
+    risk: r.risk == null ? "—" : nf(r.risk, 0),
+    tol: r.tolerance
+  });
+}
+
+function renderKpis(r) {
+  const C = 2 * Math.PI * 50;
+  const conf = r.conf;
+  const v = conf == null ? 0 : clamp(conf, 0, 100);
+  const fill = $("#gaugeFill");
+  fill.setAttribute("stroke-dasharray", C.toFixed(2));
+  fill.setAttribute("stroke-dashoffset", (C * (1 - v / 100)).toFixed(2));
+  fill.style.stroke = conf == null ? "var(--faint)" : v >= 70 ? "var(--good)" : v >= 45 ? "var(--warn)" : "var(--bad)";
+  $("#confVal").textContent = conf == null ? "—" : nf(conf, 0);
+
+  const confBadge = $("#confStatus");
+  confBadge.className = "status-badge " + r.status;
+  confBadge.textContent = t("status." + r.status);
+
+  $("#volVal").textContent = pct(r.vol24);
+  $("#volMeter").style.width = clamp(r.vol24 / 15 * 100, 0, 100) + "%";
+  $("#volMeter").style.background = r.vol24 >= 8 ? "var(--bad)" : r.vol24 >= 4 ? "var(--warn)" : "var(--good)";
+  $("#volFunding").textContent = "Funding " + nf(r.funding, 3) + "%/8h";
+  $("#volAmp").textContent = "Range " + pct(r.vol24);
+
+  $("#varVal").textContent = pct(r.varPct);
+  $("#varMeter").style.width = clamp(r.varPct / 30 * 100, 0, 100) + "%";
+  $("#varMeter").style.background = r.varPct > r.tolerance ? "var(--bad)" : "var(--indigo)";
+  $("#varUsd").textContent = usd(r.varUsd);
+
+  $("#riskVal").textContent = r.risk == null ? "—" : nf(r.risk, 0);
+  $("#tolKpiVal").textContent = r.tolerance;
+  const badge = $("#riskBadge");
+  badge.className = "status-badge " + r.status;
+  badge.textContent = t("status." + r.status);
+  $("#riskBar").style.width = (r.risk == null ? 0 : clamp(r.risk, 0, 100)) + "%";
+  $("#riskBar").style.background = r.status === "alert" ? "var(--bad)" : r.status === "watch" ? "var(--warn)" : "var(--good)";
+  $("#tolMark").style.left = clamp(r.tolerance, 0, 100) + "%";
+  const gap = r.risk == null ? null : r.tolerance - r.risk;
+  $("#riskGap").textContent = gap == null ? "—" : gap >= 0
+    ? t("misc.room", { n: nf(gap, 0) })
+    : t("misc.over", { n: nf(-gap, 0) });
+
+  $("#orderChip").textContent = state.asset;
+  $("#tolVal").textContent = state.tolerance + "%";
+  const amtEl = $("#amountInput");
+  if (document.activeElement !== amtEl && amtEl.value !== String(state.amount)) amtEl.value = state.amount;
+}
+
+function renderStats(r) {
+  const last = r.series[r.series.length - 1];
+  $("#chartPrice").textContent = usd(last);
+  const chgEl = $("#chartChange");
+  chgEl.textContent = signed(r.chg24, 2) + "% · 24h";
+  chgEl.className = r.chg24 >= 0 ? "up" : "down";
+
+  const set = (id, val, signedVal) => {
+    const el = $(id);
+    el.textContent = val;
+    el.className = "v" + (signedVal == null ? "" : signedVal > 0 ? " pos" : signedVal < 0 ? " neg" : "");
+  };
+  set("#statChg24", signed(r.chg24, 2) + "%", r.chg24);
+  set("#statChg1h", signed(r.chg1h, 2) + "%", r.chg1h);
+  set("#statMdd", "−" + pct(r.mdd), -1);
+  set("#statHigh", usd(r.high), null);
+  set("#statLow", usd(r.low), null);
+  set("#statNotional", usd(r.amount), null);
+  $("#chartNote").textContent = t("misc.synthetic") + " · seed #" + String(hashSeed(`${state.scenarioId}|${state.asset}`)).slice(0, 5);
+}
+
+/* ============================================================
+   11. Chart — hand-drawn canvas, works fully offline
+   ============================================================ */
+const chartGeo = { points: [], markers: [], pad: null, w: 0, h: 0, hover: null };
+
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+function drawChart(r) {
+  const canvas = $("#priceChart");
+  const wrap = canvas.parentElement;
+  const w = Math.max(280, wrap.clientWidth - 22);
+  const h = 300;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + "px";
+  canvas.style.height = h + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = { t:16, r:54, b:24, l:6 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const pts = r.series;
+  const N = pts.length;
+  let lo = Math.min(...pts), hi = Math.max(...pts);
+  const span = hi - lo || hi * 0.01;
+  lo -= span * 0.10; hi += span * 0.10;
+
+  const X = i => pad.l + (i / (N - 1)) * pw;
+  const Y = p => pad.t + (1 - (p - lo) / (hi - lo)) * ph;
+
+  const lineColor = r.chg24 >= 0 ? cssVar("--good") : cssVar("--bad");
+  const gridColor = cssVar("--border");
+  const faint = cssVar("--faint");
+
+  ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  for (let g = 0; g <= 4; g++) {
+    const val = lo + (hi - lo) * (g / 4);
+    const y = Y(val);
+    ctx.strokeStyle = gridColor;
+    ctx.globalAlpha = g === 0 || g === 4 ? 0.85 : 0.5;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y + 0.5);
+    ctx.lineTo(pad.l + pw, y + 0.5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = faint;
+    ctx.fillText("$" + nf(val, 0), pad.l + pw + 8, y);
+  }
+
+  const ticks = [
+    { i:0, label:"−24h" }, { i:24, label:"−18h" }, { i:48, label:"−12h" },
+    { i:72, label:"−6h" }, { i:96, label:t("misc.now") }
+  ];
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ticks.forEach(tk => { ctx.fillStyle = faint; ctx.fillText(tk.label, X(tk.i), pad.t + ph + 9); });
+
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+  grad.addColorStop(0, lineColor + "38");
+  grad.addColorStop(1, lineColor + "00");
+  ctx.beginPath();
+  ctx.moveTo(X(0), Y(pts[0]));
+  for (let i = 1; i < N; i++) ctx.lineTo(X(i), Y(pts[i]));
+  ctx.lineTo(X(N - 1), pad.t + ph);
+  ctx.lineTo(X(0), pad.t + ph);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.beginPath();
+  for (let i = 0; i < N; i++) i ? ctx.lineTo(X(i), Y(pts[i])) : ctx.moveTo(X(i), Y(pts[i]));
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 1.8;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  const markers = [];
+  r.news.forEach(n => {
+    const i = clamp(Math.round((24 - n.mins / 60) / 24 * 96), 0, 96);
+    const x = X(i), y = Y(pts[i]);
+    const color = n.sentimentScore >= 0 ? cssVar("--good") : cssVar("--bad");
+    ctx.save();
+    ctx.setLineDash([2, 3]);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(x, pad.t + ph);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = cssVar("--panel");
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    markers.push({ x, y, news:n });
+  });
+
+  const lx = X(N - 1), ly = Y(pts[N - 1]);
+  ctx.beginPath();
+  ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+  ctx.fillStyle = lineColor;
+  ctx.fill();
+  ctx.strokeStyle = cssVar("--panel");
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  chartGeo.points = pts.map((p, i) => ({ x:X(i), y:Y(p), price:p, i }));
+  chartGeo.markers = markers;
+  chartGeo.pad = pad; chartGeo.w = w; chartGeo.h = h;
+
+  if (chartGeo.hover != null) drawHover(ctx, chartGeo.hover);
+}
+
+function drawHover(ctx, idx) {
+  const pt = chartGeo.points[idx];
+  if (!pt) return;
+  ctx.save();
+  ctx.setLineDash([3, 4]);
+  ctx.strokeStyle = cssVar("--muted");
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(pt.x, chartGeo.pad.t);
+  ctx.lineTo(pt.x, chartGeo.pad.t + (chartGeo.h - chartGeo.pad.t - chartGeo.pad.b));
+  ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(pt.x, pt.y, 3.6, 0, Math.PI * 2);
+  ctx.fillStyle = cssVar("--text");
+  ctx.fill();
+}
+
+function chartTooltip(idx) {
+  const pt = chartGeo.points[idx];
+  const tip = $("#chartTip");
+  if (!pt) { tip.classList.remove("on"); return; }
+  const leftMin = (96 - idx) * 15;
+  const hh = Math.floor(leftMin / 60), mm = leftMin % 60;
+  const time = leftMin === 0 ? t("misc.now") : `−${hh}h ${mm}m`;
+  const near = chartGeo.markers
+    .map(m => ({ m, d: Math.abs(m.x - pt.x) }))
+    .filter(o => o.d < 6)
+    .sort((a, b) => a.d - b.d)[0];
+  const newsHtml = near
+    ? `<div class="tt-news"><span class="src ${near.m.news.credibility < 0.3 ? "cred-low" : "cred-high"}">${esc(near.m.news.source)}</span><span>${esc(near.m.news[state.lang].title)}</span></div>`
+    : "";
+  tip.innerHTML = `<div class="tt-price">${usd(pt.price)}</div><div class="tt-time">${time}</div>${newsHtml}`;
+  tip.style.left = Math.max(70, Math.min(chartGeo.w - 70, pt.x)) + "px";
+  tip.style.top = Math.max(56, pt.y - 12) + "px";
+  tip.classList.add("on");
+}
+
+/* ============================================================
+   12. Rendering — explainable reasoning
+   ============================================================ */
+function guardHtml(g) {
+  const cats = g.cats.map(c => `<span class="chip chip-bad">${esc(t("guard." + c))}</span>`).join("");
+  const lis = ["guard.li1", "guard.li2", "guard.li3", "guard.li4"].map(k => `<li>${esc(t(k))}</li>`).join("");
+  return `<div class="guard">
+    <div class="guard-head">
+      <div class="guard-icon">!</div>
+      <div>
+        <h3>${esc(t("guard.title"))}</h3>
+        <p>${esc(t("guard.body"))}</p>
+      </div>
+    </div>
+    <div class="guard-cats">${cats}</div>
+    <div class="guard-can">
+      <div class="block-label">${esc(t("guard.can"))}</div>
+      <ul>${lis}</ul>
+      <p style="margin-top:7px;font-size:10.5px;color:var(--faint)">${esc(t("guard.offered"))}</p>
+    </div>
+  </div>`;
+}
+
+function reasonHtml(x) {
+  const n = x.n, L = n[state.lang];
+  const credClass = n.credibility >= 0.95 ? "cred-high" : n.credibility >= 0.5 ? "cred-mid" : "cred-low";
+  return `<div class="reason">
+    <div class="reason-head">
+      <span class="src ${credClass}">${esc(n.source)}</span>
+      <span class="contrib ${x.contrib > 0 ? "pos" : "neg"}">${signed(x.contrib, 2)}</span>
+      <span style="font-size:9.5px;color:var(--faint)">c ${nf(n.credibility, 1)} × s ${signed(n.sentimentScore, 2)}</span>
+    </div>
+    <div class="reason-title">${esc(L.title)}</div>
+    <div class="reason-quote">“${esc(L.quote)}”</div>
+  </div>`;
+}
+
+function traceHtml(r) {
+  const lines = [];
+  if (r.ni) {
+    lines.push(`<span class="k">Σ(s×c)</span> = ${signed(r.ni.sumNum, 2)}    <span class="k">Σc</span> = ${nf(r.ni.sumDen, 2)}    →    <span class="k">s̄</span> = ${signed(r.ni.weighted, 2)}`);
+    lines.push(`<span class="k">NewsIndex</span> = (${signed(r.ni.weighted, 2)} + 1) × 50 = <span class="hi">${nf(r.ni.index, 1)}</span>`);
+  } else {
+    lines.push(`<span class="wn">No active headline → NewsIndex not computed.</span>`);
+  }
+  lines.push(`<span class="k">VolPenalty</span> = ${nf(r.vol24, 1)} × 9 + |${nf(r.funding, 3)}| × 300 = <span class="hi">${nf(r.volPenalty, 1)}</span>`);
+  if (r.ni) {
+    lines.push(`<span class="k">Confidence</span> = 0.6 × ${nf(r.ni.index, 1)} + 0.4 × (100 − ${nf(r.volPenalty, 1)}) = <span class="hi">${nf(r.conf, 1)}</span>`);
+    const cmp = r.risk > r.tolerance ? `<span class="no">&gt;</span>` : `<span class="ok">≤</span>`;
+    const stCls = r.status === "alert" ? "no" : r.status === "watch" ? "wn" : "ok";
+    lines.push(`<span class="k">Risk</span> = 100 − ${nf(r.conf, 1)} = <span class="hi">${nf(r.risk, 1)}</span>  ${cmp}  tol ${r.tolerance}  →  <span class="${stCls}">${esc(t("status." + r.status).toUpperCase())}</span>`);
+  } else {
+    lines.push(`<span class="k">Confidence</span> = <span class="wn">— (insufficient news data)</span>`);
+    lines.push(`<span class="k">Risk</span> = <span class="wn">—</span>   ·   ${esc(t("status.nodata").toUpperCase())}`);
+  }
+  const rumors = r.news.filter(n => n.credibility < 0.3).length;
+  if (rumors) lines.push(`<span class="k">RumorDiscount</span> = ${rumors} item(s) × 0.5 before weighting`);
+  return lines.join("\n");
+}
+
+function renderExplain(r) {
+  $("#guardPanel").innerHTML = r.guard.blocked ? guardHtml(r.guard) : "";
+  $("#bullCount").textContent = r.bull.length;
+  $("#bearCount").textContent = r.bear.length;
+  $("#bullList").innerHTML = r.bull.length
+    ? r.bull.map(reasonHtml).join("")
+    : `<div class="side-empty">${esc(t("bull.empty"))}</div>`;
+  $("#bearList").innerHTML = r.bear.length
+    ? r.bear.map(reasonHtml).join("")
+    : `<div class="side-empty">${esc(t("bear.empty"))}</div>`;
+
+  $("#flagList").innerHTML = r.flags.length
+    ? r.flags.map(f => `<div class="flag ${f.tone}"><span class="flag-dot"></span><div class="flag-body">
+        <div class="flag-t">${esc(t("flag." + f.key + ".t"))}</div>
+        <div class="flag-d">${esc(t("flag." + f.key + ".d", f.vars))}</div>
+      </div></div>`).join("")
+    : `<div class="flag neutral"><span class="flag-dot"></span><div class="flag-body"><div class="flag-t">${esc(t("flag.none"))}</div></div></div>`;
+
+  $("#traceBox").innerHTML = traceHtml(r);
+  $("#explainChip").textContent = t("misc.newsOn", { n: r.news.length });
+}
+
+/* ============================================================
+   13. Rendering — decision + audit log
+   ============================================================ */
+function renderDecision() {
+  const ok = canDecide();
+  const cbtn = $("#confirmBtn"), xbtn = $("#cancelBtn");
+  cbtn.disabled = !ok;
+  xbtn.disabled = !ok;
+  $("#confirmLabel").textContent = state.confirmArmed ? t("decision.confirmArmed") : t("decision.confirm");
+  cbtn.classList.toggle("armed", state.confirmArmed && ok);
+
+  const note = $("#decisionNote");
+  note.className = "decision-note";
+  if (!state.analyzed) note.textContent = t("decision.locked");
+  else if (isStale()) { note.textContent = t("order.stale"); note.classList.add("warn"); }
+  else note.textContent = t("decision.note");
+
+  const chip = $("#decisionChip");
+  if (!state.analyzed) { chip.textContent = "—"; chip.className = "chip"; }
+  else if (isStale()) { chip.textContent = t("status.watch"); chip.className = "chip chip-warn"; }
+  else {
+    const s = state.result.status;
+    chip.textContent = t("status." + s);
+    chip.className = "chip " + (s === "alert" ? "chip-bad" : s === "safe" ? "chip-good" : s === "watch" ? "chip-warn" : "");
+  }
+}
+
+function renderLog() {
+  const tb = $("#logBody");
+  const empty = $("#logEmpty");
+  if (!state.logs.length) { tb.innerHTML = ""; empty.style.display = "block"; return; }
+  empty.style.display = "none";
+  tb.innerHTML = state.logs.slice().reverse().map(l => `<tr>
+    <td class="log-time">${nowTime(l.ts)}</td>
+    <td><span class="act-badge ${l.action === "confirmed" ? "ok" : l.action === "confirmedOver" ? "over" : "stop"}">${esc(t("log." + l.action))}</span></td>
+    <td><b>${esc(l.asset)}</b></td>
+    <td style="font-variant-numeric:tabular-nums">${usd(l.amount)}</td>
+    <td style="font-variant-numeric:tabular-nums">${l.conf == null ? "—" : nf(l.conf, 0)}</td>
+    <td style="font-variant-numeric:tabular-nums">${l.risk == null ? "—" : nf(l.risk, 0) + " / " + l.tolerance}</td>
+    <td><div class="log-note">${l.note ? esc(l.note) : "—"}${l.guard ? ` <span class="guard-flag">⚑ ${esc(t("log.guard"))}</span>` : ""}</div></td>
+  </tr>`).join("");
+}
+
+/* ============================================================
+   14. Refresh + toast
+   ============================================================ */
+let toastTimer = null;
+function toast(msg, tone) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.className = "toast on" + (tone ? " " + tone : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("on"), 2800);
+}
+
+function refresh() {
+  state.result = computeResult();
+  const nl = $("#newsList");
+  const scroll = nl.scrollTop;
+  renderNews();
+  nl.scrollTop = scroll;
+  renderBanner(state.result);
+  renderKpis(state.result);
+  renderStats(state.result);
+  renderExplain(state.result);
+  renderDecision();
+  drawChart(state.result);
+}
+
+function renderAll() {
+  applyI18n();
+  renderScenarios();
+  refresh();
+  renderLog();
+}
+
+/* ============================================================
+   15. Actions
+   ============================================================ */
+let armTimer = null;
+let resizeTimer = null;
+
+function applyScenario(id) {
+  const sc = SCENARIOS.find(s => s.id === Number(id));
+  if (!sc) return;
+  state.scenarioId = sc.id;
+  state.asset = sc.asset;
+  state.amount = sc.amount;
+  state.tolerance = sc.tolerance;
+  state.market = { vol24: sc.vol24, funding: sc.funding, chg24: sc.chg24, chg1h: sc.chg1h };
+  state.active = new Set(sc.active);
+  state.note = sc.note[state.lang];
+  state.noteSource = "preset";
+  state.expanded.clear();
+  state.filter = "all";
+  state.confirmArmed = false;
+
+  $("#noteInput").value = state.note;
+  $("#amountInput").value = state.amount;
+  $("#tolInput").value = state.tolerance;
+  $("#filterAsset").textContent = state.asset;
+  $$("#assetSeg button").forEach(b => b.classList.toggle("active", b.dataset.asset === state.asset));
+  $$("#newsFilters button").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
+
+  renderScenarios();
+  analyze(true);
+}
+
+function analyze(quiet) {
+  state.analyzed = { hash: inputHash(), at: Date.now() };
+  state.confirmArmed = false;
+  refresh();
+  if (!quiet) {
+    const r = state.result;
+    toast(t("misc.analyzed", {
+      conf: r.conf == null ? "—" : nf(r.conf, 0),
+      risk: r.risk == null ? "—" : nf(r.risk, 0)
+    }));
+  }
+}
+
+function logAction(kind) {
+  const r = state.result;
+  if (!r) return;
+  state.logs.push({
+    ts: Date.now(),
+    action: kind,
+    asset: state.asset,
+    amount: state.amount,
+    conf: r.conf,
+    risk: r.risk,
+    tolerance: state.tolerance,
+    note: state.note.trim(),
+    guard: r.guard.blocked,
+    scenario: state.scenarioId
+  });
+  renderLog();
+}
+
+function onConfirm() {
+  if (!canDecide()) return;
+  const r = state.result;
+  if (r.status === "alert" && !state.confirmArmed) {
+    state.confirmArmed = true;
+    renderDecision();
+    toast(t("decision.armed"), "warn");
+    clearTimeout(armTimer);
+    armTimer = setTimeout(() => { state.confirmArmed = false; renderDecision(); }, 6000);
+    return;
+  }
+  logAction(r.status === "alert" ? "confirmedOver" : "confirmed");
+  state.confirmArmed = false;
+  renderDecision();
+  toast(t("log.confirmed"));
+}
+
+function onCancel() {
+  if (!canDecide()) return;
+  logAction("cancelled");
+  state.confirmArmed = false;
+  renderDecision();
+  toast(t("log.cancelled"));
+}
+
+function exportLog() {
+  if (!state.logs.length) { toast(t("log.empty")); return; }
+  const payload = {
+    app: "Nexus Gatekeeper",
+    generated_at: new Date().toISOString(),
+    synthetic_data: true,
+    disclaimer: "Information tool, not investment advice.",
+    engine: {
+      news_index: "(sum(sentiment*credibility)/sum(credibility) + 1) * 50",
+      vol_penalty: "clamp(vol24*9 + |funding|*300, 0, 100)",
+      confidence: "clamp(0.6*newsIndex + 0.4*(100-volPenalty), 0, 100)",
+      risk: "100 - confidence",
+      var95: "1.645 * vol24"
+    },
+    entries: state.logs
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "nexus-audit-log.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  toast(t("log.exported"));
+}
+
+/* ============================================================
+   16. Event wiring
+   ============================================================ */
+function bindEvents() {
+  $("#scenarioSelect").addEventListener("change", e => applyScenario(e.target.value));
+  $("#analyzeBtn").addEventListener("click", () => analyze(false));
+  $("#confirmBtn").addEventListener("click", onConfirm);
+  $("#cancelBtn").addEventListener("click", onCancel);
+  $("#exportBtn").addEventListener("click", exportLog);
+  $("#clearBtn").addEventListener("click", () => {
+    state.logs = [];
+    renderLog();
+    toast(t("log.cleared"));
+  });
+
+  $("#assetSeg").addEventListener("click", e => {
+    const b = e.target.closest("[data-asset]");
+    if (!b || b.dataset.asset === state.asset) return;
+    state.asset = b.dataset.asset;
+    $$("#assetSeg button").forEach(x => x.classList.toggle("active", x.dataset.asset === state.asset));
+    $("#filterAsset").textContent = state.asset;
+    refresh();
+  });
+
+  $("#amountInput").addEventListener("input", e => {
+    const v = parseFloat(e.target.value);
+    state.amount = Number.isFinite(v) ? clamp(v, 0, 1e9) : 0;
+    refresh();
+  });
+
+  $("#quickAmounts").addEventListener("click", e => {
+    const b = e.target.closest("[data-amount]");
+    if (!b) return;
+    state.amount = Number(b.dataset.amount);
+    $("#amountInput").value = state.amount;
+    refresh();
+  });
+
+  $("#tolInput").addEventListener("input", e => {
+    state.tolerance = clamp(parseInt(e.target.value, 10) || 5, 5, 100);
+    refresh();
+  });
+
+  $("#noteInput").addEventListener("input", e => {
+    state.note = e.target.value;
+    state.noteSource = "user";
+    refresh();
+  });
+  $("#noteInput").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); analyze(false); }
+  });
+
+  $("#newsList").addEventListener("click", e => {
+    const tgl = e.target.closest("[data-toggle]");
+    if (tgl) {
+      const id = tgl.dataset.toggle;
+      state.active.has(id) ? state.active.delete(id) : state.active.add(id);
+      refresh();
+      return;
+    }
+    const exp = e.target.closest("[data-expand]");
+    const row = e.target.closest(".news-row");
+    if (exp || row) {
+      const id = (exp || row).dataset.expand || row.dataset.id;
+      state.expanded.has(id) ? state.expanded.delete(id) : state.expanded.add(id);
+      renderNews();
+    }
+  });
+
+  $("#newsFilters").addEventListener("click", e => {
+    const b = e.target.closest("[data-filter]");
+    if (!b) return;
+    state.filter = b.dataset.filter;
+    $$("#newsFilters button").forEach(x => x.classList.toggle("active", x === b));
+    renderNews();
+  });
+
+  $("#allOnBtn").addEventListener("click", () => {
+    relevantNews().forEach(n => state.active.add(n.id));
+    refresh();
+  });
+  $("#allOffBtn").addEventListener("click", () => {
+    relevantNews().forEach(n => state.active.delete(n.id));
+    refresh();
+  });
+
+  $$(".lang-toggle button").forEach(b => b.addEventListener("click", () => {
+    if (state.lang === b.dataset.lang) return;
+    state.lang = b.dataset.lang;
+    if (state.noteSource === "preset") {
+      const sc = SCENARIOS.find(s => s.id === state.scenarioId);
+      state.note = sc.note[state.lang];
+      $("#noteInput").value = state.note;
+    }
+    if (state.analyzed) { renderAll(); analyze(true); }
+    else renderAll();
+  }));
+
+  $("#themeBtn").addEventListener("click", () => {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = state.theme;
+    if (state.result) drawChart(state.result);
+  });
+
+  const canvas = $("#priceChart");
+  canvas.addEventListener("mousemove", e => {
+    if (!chartGeo.points.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    let best = 0, bd = Infinity;
+    chartGeo.points.forEach((p, i) => { const d = Math.abs(p.x - x); if (d < bd) { bd = d; best = i; } });
+    chartGeo.hover = best;
+    drawChart(state.result);
+    chartTooltip(best);
+  });
+  canvas.addEventListener("mouseleave", () => {
+    chartGeo.hover = null;
+    $("#chartTip").classList.remove("on");
+    if (state.result) drawChart(state.result);
+  });
+
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (state.result) drawChart(state.result); }, 160);
+  });
+}
+
+/* ============================================================
+   17. Boot
+   ============================================================ */
+function init() {
+  document.documentElement.dataset.theme = state.theme;
+  bindEvents();
+  applyI18n();
+  renderScenarios();
+  applyScenario(1);
+  renderLog();
+}
+
+init();
+</script>
+</body>
+</html>
