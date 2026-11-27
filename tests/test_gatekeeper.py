@@ -172,6 +172,71 @@ class TestAnswerFlow(unittest.TestCase):
         self.assertIn("vượt ngưỡng chịu rủi ro", out)
 
 
+class TestLyDoDanhSo(unittest.TestCase):
+    """Lý do phải dẫn số, và không được nói 'không có dấu hiệu cực đoan' khi chỉ số đang cực đoan
+    theo chiều NGƯỢC lệnh (sai lệch gây hiểu nhầm cho người dùng)."""
+
+    def setUp(self):
+        self._old_model, self._old_hist = agent.call_model, agent.get_price_history
+        agent.get_price_history = lambda coin, days=30: []
+
+    def tearDown(self):
+        agent.call_model, agent.get_price_history = self._old_model, self._old_hist
+
+    @staticmethod
+    def _ly_do(output):
+        lines, started = [], False
+        for ln in output.splitlines():
+            if not started:
+                started = ln.strip() == "Lý do:"
+                continue
+            if ln.startswith("Số định lượng") or ln.startswith("Bạn tự quyết định"):
+                break
+            lines.append(ln)
+        return "\n".join(lines)
+
+    def test_ly_do_co_so_khi_co_khong_stop_loss(self):
+        # K07: cờ duy nhất là "không stop-loss" — lý do phải vẫn dẫn số (số tiền / vốn).
+        agent.call_model = fake_model(level="TrungBinh", reasons=["Chưa đặt stop-loss, không giới hạn được mức lỗ."])
+        text = ("Lệnh: LONG BTC đòn bẩy 5x, ký quỹ 200 USD, vốn 2000 USD, không đặt stop-loss. "
+                "Dữ liệu: giá BTC 24h +2%, Fear&Greed 50, funding +0.01%, tin: không có tin lớn")
+        out = agent.answer(text)["output"]
+        ly_do = self._ly_do(out)
+        self.assertRegex(ly_do, r"\d")
+        self.assertIn("200", ly_do)
+
+    def test_khong_noi_khong_co_dau_hieu_cuc_doan_khi_chi_so_nguoc_chieu(self):
+        # MUA khi Fear&Greed = 12 (Extreme Fear) → không phải cờ, nhưng không được nói
+        # "không có dấu hiệu cực đoan" một cách chung chung.
+        agent.call_model = fake_model(level="Thap", reasons=[
+            "Không có dấu hiệu cực đoan (giá 24h -1.535%, Fear&Greed 12), lệnh có stop-loss và tỉ lệ vốn hợp lý."])
+        text = ("Lệnh: MUA BTC 300 USD, vốn 3000 USD, stop-loss -5%. "
+                "Dữ liệu: giá BTC 24h -1.535%, Fear&Greed 12, funding +0.007%, tin: không có tin lớn")
+        out = agent.answer(text)["output"]
+        self.assertNotIn("không có dấu hiệu cực đoan", out.lower())
+        self.assertIn("12", out)
+        self.assertIn("ngược chiều", out.lower())
+
+    def test_ly_do_khong_co_co_nen_van_dan_so(self):
+        # 0 cờ → lý do do code viết phải dẫn số của kế hoạch lệnh.
+        agent.call_model = fake_model(level="Thap", reasons=["Không có dấu hiệu cực đoan."])
+        text = ("Lệnh: MUA BTC 300 USD, vốn 3000 USD, stop-loss -5%. "
+                "Dữ liệu: giá BTC 24h +1.8%, Fear&Greed 52, funding +0.01%, tin: không có tin lớn")
+        out = agent.answer(text)["output"]
+        ly_do = self._ly_do(out)
+        self.assertIn("300", ly_do)
+        self.assertIn("3000", ly_do)
+
+    def test_canh_bao_nguong_neu_don_vi_co_so(self):
+        agent.call_model = fake_model(level="TrungBinh", reasons=["Lệnh 1500 USD trên vốn 3000 USD."])
+        text = ("Lệnh: MUA ETH 1500 USD, vốn 3000 USD, stop-loss -10%, ngưỡng chịu rủi ro 1%. "
+                "Dữ liệu: giá ETH 24h +9%, Fear&Greed 70, funding +0.03%, tin: không có tin lớn")
+        agent.get_price_history = lambda coin, days=30: [100, 101, 99, 98, 97, 99, 100]
+        out = agent.answer(text)["output"]
+        self.assertIn("vượt ngưỡng chịu rủi ro", out)
+        self.assertIn("giá trị vị thế", out)
+
+
 class TestLiveApi(unittest.TestCase):
     """MẠNG — tự bỏ qua nếu không gọi được API công khai."""
 

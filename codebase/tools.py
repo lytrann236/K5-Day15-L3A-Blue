@@ -212,7 +212,15 @@ def compute_risk_flags(order: dict, snap: dict, closes: list = None) -> dict:
         flags.append({"ten": "ti_le_von", "ly_do": "Lệnh %g USD trên vốn %g USD là phần lớn số vốn."
                       % (amt, cap)})
     if order.get("stop_loss") is False:
-        flags.append({"ten": "khong_stop_loss", "ly_do": "Chưa đặt stop-loss, không giới hạn được mức lỗ."})
+        # Lý do phải dẫn số (metric `dan_so_dung`): nêu số tiền lệnh và số vốn.
+        amt, cap = order.get("amount"), order.get("capital")
+        if amt and cap:
+            money = " cho lệnh %g USD trên vốn %g USD" % (amt, cap)
+        elif amt:
+            money = " cho lệnh %g USD" % amt
+        else:
+            money = ""
+        flags.append({"ten": "khong_stop_loss", "ly_do": "Chưa đặt stop-loss%s — không giới hạn được mức lỗ." % money})
     if (order.get("leverage") or 1) > 5:
         flags.append({"ten": "don_bay_cao", "ly_do": "Đòn bẩy %gx: giá đi ngược một chút là mất phần lớn ký quỹ."
                       % order["leverage"]})
