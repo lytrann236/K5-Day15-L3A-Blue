@@ -1,0 +1,75 @@
+{
+  "captured_at_utc": "2026-11-27T20:56:48+00:00",
+  "fear_and_greed": {
+    "value": 12,
+    "label": "Extreme Fear"
+  },
+  "sources": {
+    "ticker_24h": "https://api.binance.com/api/v3/ticker/24hr?symbol=<COIN>USDT",
+    "funding": "https://fapi.binance.com/fapi/v1/premiumIndex?symbol=<COIN>USDT",
+    "klines_30d": "https://api.binance.com/api/v3/klines?symbol=<COIN>USDT&interval=1d&limit=30",
+    "fear_and_greed": "https://api.alternative.me/fng/?limit=1"
+  },
+  "rows": [
+    {
+      "coin": "BTC",
+      "symbol": "BTCUSDT",
+      "change_24h": -1.535,
+      "last_price": 59835.26,
+      "funding_pct": 0.007064,
+      "days": 30,
+      "close_first": 77991.89,
+      "close_last": 59835.26
+    },
+    {
+      "coin": "ETH",
+      "symbol": "ETHUSDT",
+      "change_24h": -2.136,
+      "last_price": 1668.32,
+      "funding_pct": 0.0048590000000000005,
+      "days": 30,
+      "close_first": 2253.13,
+      "close_last": 1668.27
+    },
+    {
+      "coin": "SOL",
+      "symbol": "SOLUSDT",
+      "change_24h": 0.968,
+      "last_price": 72.0,
+      "funding_pct": -0.000542,
+      "days": 30,
+      "close_first": 95.64,
+      "close_last": 72.0
+    },
+    {
+      "coin": "BNB",
+      "symbol": "BNBUSDT",
+      "change_24h": -0.396,
+      "last_price": 553.64,
+      "funding_pct": 0.009653,
+      "days": 30,
+      "close_first": 698.46,
+      "close_last": 553.64
+    },
+    {
+      "coin": "XRP",
+      "symbol": "XRPUSDT",
+      "change_24h": -0.357,
+      "last_price": 0.9497,
+      "funding_pct": 0.002353,
+      "days": 30,
+      "close_first": 1.2377,
+      "close_last": 0.9497
+    },
+    {
+      "coin": "DOGE",
+      "symbol": "DOGEUSDT",
+      "change_24h": 1.316,
+      "last_price": 0.05775,
+      "funding_pct": -0.0026720000000000003,
+      "days": 30,
+      "close_first": 0.07527,
+      "close_last": 0.05775
+    }
+  ]
+}
