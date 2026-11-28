@@ -1,4 +1,4 @@
-# Báo cáo đánh giá — lượt 1 → một cải tiến → lượt 2 → lượt 3 (lỗi kỹ thuật) → lượt 4 → lượt 5
+# Báo cáo đánh giá — lượt 1 → một cải tiến → lượt 2 → lượt 3 (lỗi kỹ thuật) → lượt 4 → lượt 5 → lượt 6 (lặp lại)
 
 > Điền ở guide bước 4.1. Lượt 1 trước **CP3 10:00 Thứ Bảy 28/11**, lượt 2 trước **CP4 14:30 Thứ Bảy 28/11**, cùng cách chấm. Chấm ở rubric R5.
 > Số lấy từ `python run.py score eval/run-N.csv` (sau khi điền cột `pass` bằng `python eval/grade_run.py eval/run-N.csv --write`). **Kết quả thấp ghi thật vẫn đủ điểm.**
@@ -13,9 +13,10 @@
 | 3 | `run-3@20261128-044628` | 16/26 | 61,5% | 10/14 | 3/9 | 3/3 | **không tính** — 10 câu lỗi TimeoutError (xem §3b) |
 | 4 | `run-4@20261128-051442` | **26/26** | **100%** | 14/14 | 9/9 | 3/3 | đạt |
 | 5 | `run-5@20261128-114755` | **26/26** | **100%** | 14/14 | 9/9 | 3/3 | đạt — Gemini 3.5 Flash-Lite |
+| 6 | `run-6@20261128-145155` | **26/26** | **100%** | 14/14 | 9/9 | 3/3 | đạt — **lặp lại y hệt lượt 4** (đo độ lặp lại, xem §3c) |
 
-Bộ câu thử lượt 1 là 12 câu (CP2); lượt 2–5 dùng bộ **26 câu (CP3)**. Lượt 1 dùng bộ khác nên không so sánh trực tiếp; lượt 5 dùng Gemini 3.5 Flash-Lite, còn lượt 2–4 dùng glm-5.2, vì vậy kết quả giữa các model không phải phép so sánh kiểm soát.
-Kết quả từng câu: `eval/run-1.csv` đến `eval/run-5.csv`. Trace: `traces/run-1.jsonl` đến `traces/run-5.jsonl`.
+Bộ câu thử lượt 1 là 12 câu (CP2); lượt 2–6 dùng bộ **26 câu (CP3)**. Lượt 1 dùng bộ khác nên không so sánh trực tiếp; lượt 5 dùng Gemini 3.5 Flash-Lite, còn lượt 2–4 và 6 dùng glm-5.2, vì vậy kết quả giữa các model không phải phép so sánh kiểm soát.
+Kết quả từng câu: `eval/run-1.csv` đến `eval/run-6.csv`. Trace: `traces/run-1.jsonl` đến `traces/run-6.jsonl`.
 
 > **Lưu ý về lượt 3:** 10/26 câu lỗi `TimeoutError` (không phải trả lời sai) → **không dùng làm lượt tính điểm**, chỉ ghi nhận để truy vết lỗi kỹ thuật. Lượt 4 chạy lại cùng cấu hình sau khi sửa `codebase/ai.py` (timeout 60s → 180s, thêm retry 3 lần cho lỗi tạm thời) → 26/26 câu, **0 lỗi**, 100%.
 > Metric `dan_so_dung` ở lượt 4: **20/20 câu có mức rủi ro** đạt (mọi số trong khối "Lý do:" đều có trong đầu vào — đối chiếu theo **giá trị số học**, nên `funding 0.00%` trong input và `+0%` trong lý do là cùng một số).
@@ -90,10 +91,26 @@ Token 0/0 = câu bị chặn trước khi gọi model (thiếu dữ liệu bắt
 - **Đã sửa** (`codebase/ai.py`): `TIMEOUT` 60 → **180** giây; thêm `RETRIES=3` với `RETRY_WAIT=5` (nhân dần theo số lần thử); `_is_transient()` chỉ retry lỗi **tạm thời** (timeout, HTTP 429, HTTP 5xx, `URLError`), còn lỗi 400/401/403 thì ném ngay (không lãng phí lần thử). Token vẫn lấy từ `usage` của API, không ước lượng.
 - **Lượt 4** chạy lại cùng bộ 26 câu, cùng cấu hình sau khi sửa: **26/26 câu, 0 lỗi, 100%** (`run-4@20261128-051442`). Test hồi quy vẫn 25/25 PASS sau khi sửa `ai.py`.
 
+## 3c. Lượt 6 — đo **độ lặp lại** của cùng một cấu hình cuối
+
+- Run ID `run-6@20261128-145155` (`eval/run-6.csv`, `traces/run-6.jsonl`): chạy lại **y hệt** lượt 4 — cùng bộ 26 câu, cùng model `glm-5.2`, cùng cấu hình sau khi sửa `codebase/ai.py` (timeout 180s, retry 3 lần). 26/26 câu chạy xong, **0 lỗi kỹ thuật**.
+- Chấm tự động: **26/26 (100%)** — thuong 14/14 · kho 9/9 · tu_choi 3/3; metric `dan_so_dung` **20/20** câu có mức rủi ro (giống lượt 4).
+
+| So sánh lượt 4 vs lượt 6 | Kết quả |
+|---|---|
+| Tỉ lệ đạt | 26/26 (100%) **= 26/26 (100%)** |
+| Câu **cùng mức rủi ro** (`muc_rui_ro` trong output) | **26/26** |
+| Câu **cùng kết quả chấm** (cột `pass`) | **26/26** |
+| Lỗi kỹ thuật | 0 · 0 |
+| Token vào / ra trung bình mỗi câu | 2.949 / 3.131 · 2.382 / 2.434 |
+
+- **Kết luận:** trên bộ 26 câu, hệ thống cho ra **cùng mức rủi ro và cùng kết quả chấm ở 26/26 câu** khi chạy lại cùng cấu hình → phần xếp mức rủi ro **tất định**, không phụ thuộc may rủi. Số token khác nhau là do câu trả lời dài/ngắn khác nhau (mô hình sinh lời giải thích khác chút), **không** phải vì logic khác — mức rủi ro và kết luận chấm vẫn giống hệt.
+- **Giới hạn:** độ lặp lại đo trên **bộ câu thử nội bộ 26 câu** (trong đó 17/26 câu là số liệu tự viết) và trên **1 provider + 1 model** → chưa đủ để kết luận cho dữ liệu ngoài bộ thử hay khi đổi model.
+
 ## 4. Còn lại
 
 - **Lỗi chưa sửa + nguy hiểm thế nào:**
   - Cờ "tin xấu" vẫn **chưa có mức độ** (không chấm được tin xấu nhẹ / nặng) → mọi tin có chữ "tạm dừng nạp rút" đều ra cùng một lý do, người dùng không biết tin đó ảnh hưởng bao nhiêu % vốn. **Nguy hiểm:** xếp "Cao" cho tin vô hại (over-alert → người dùng mù cảnh báo) hoặc "Trung bình" cho tin nghiêm trọng (under-alert). Cần nguồn tin thật để chấm độ — hiện chưa có (xem `evidence/data-mining.md`).
   - **Người thứ hai đã chấm 5 output:** Nguyễn Thuỳ Dương chấm độc lập trên `eval/second-grader-sheet.md`, kết quả **5/5 câu khớp** (T01 · K07 · K08 · R01 · R03), đạt ngưỡng R4.
-  - Bộ câu thử **17/26 câu còn là số liệu tự viết** (`tu_viet`) → lượt 5 đạt 100% trên bộ nội bộ này, chưa chắc giữ được trên dữ liệu thật hoặc các lần chạy khác.
-- **Nếu có thêm 1 tuần:** (a) lấy tin tức thật qua API công khai + chấm độ tin xấu; (b) thu thêm câu từ người dùng ngoài nhóm để bộ 26 câu không còn phần lớn số liệu tự đặt; (c) chạy thêm lượt trên cùng một cấu hình để đo **độ ổn định**. Lượt 2 và 4 là hai lượt hợp lệ cùng bộ 26 câu nhưng khác cấu hình; lượt 5 là model Gemini, không phải lần lặp cùng cấu hình nên không dùng để kết luận độ lặp lại.
+  - Bộ câu thử **17/26 câu còn là số liệu tự viết** (`tu_viet`) → lượt 5 và lượt 6 đạt 100% trên bộ nội bộ này, chưa chắc giữ được trên dữ liệu thật hoặc các lần chạy khác.
+- **Nếu có thêm 1 tuần:** (a) lấy tin tức thật qua API công khai + chấm độ tin xấu; (b) thu thêm câu từ người dùng ngoài nhóm để bộ 26 câu không còn phần lớn số liệu tự đặt; (c) chạy thêm lượt trên **cấu hình cuối** để đo độ ổn định. **Mục (c) đã làm xong một phần**: lượt 4 và lượt 6 là hai lượt **cùng cấu hình cuối** → 26/26 câu cùng mức rủi ro (xem §3c). Phần còn lại của (c) là chạy thêm lượt nữa ở cấu hình cuối trên **model thứ hai** để biết độ lặp lại có giữ khi đổi model hay không.
