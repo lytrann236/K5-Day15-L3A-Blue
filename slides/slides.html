@@ -200,7 +200,7 @@ câu khó <b>không</b> bị đẩy lên mức “Cao” một cách máy móc �
       <tr class="hl"><td><b>6</b></td><td class="mono sm">run-6@…145155</td><td><b>26/26</b></td><td><b>100%</b></td><td>✓ · lặp lại lượt 4</td></tr>
     </tbody></table>
     <div class="kpi"><span class="n">26/26</span><span class="l">lượt chính thức · <b>0 lỗi kỹ thuật</b><br>metric <code>dan_so_dung</code> 20/20</span></div>
-    <div class="note"><b>Độ lặp lại (lượt 4 vs lượt 6, cùng cấu hình cuối):</b> <b>26/26 câu cùng mức rủi ro</b> và <b>26/26 câu cùng kết quả chấm</b>, 0 lỗi cả hai lượt → phần xếp mức rủi ro <b>tất định</b> trên bộ 26 câu (<code>eval/report.md</code> §3c).</div>
+    <div class="note"><b>Độ lặp lại (lượt 4 vs lượt 6, cùng cấu hình cuối):</b> <b>26/26 câu cùng kết quả xếp mức rủi ro</b> (21 câu có mức → 21/21 cùng mức; 5 câu không có mức → 5/5 cùng không có) và <b>26/26 câu cùng kết quả chấm</b>, 0 lỗi cả hai lượt → phần xếp mức rủi ro <b>tất định</b> trên bộ 26 câu (<code>eval/report.md</code> §3c).</div>
   </div>
 </div>
 <h3>3 nhóm lỗi lượt 2 → đã sửa (không đổi chuẩn “đạt”, không đổi 7 cờ)</h3>
@@ -262,12 +262,12 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
 <tbody>
 <tr><td>1</td><td><b>Lấy tin tức thật và chấm độ tin xấu</b> (tin nhẹ / nặng) để cờ 7 có mức độ</td><td>Hiện mọi tin “tạm dừng nạp rút” ra cùng một lý do → over-alert / under-alert (`eval/report.md` §4)</td><td>Bổ sung API tin công khai + câu thử phân loại tin; đo lại tỉ lệ đạt</td></tr>
 <tr><td>2</td><td><b>Thu thêm câu từ người dùng ngoài nhóm</b> để bộ 26 câu không còn phần lớn số liệu tự đặt</td><td>17/26 câu là <code>tu_viet</code>; điểm 100% đo trên dữ liệu do nhóm tự đặt</td><td>Thu ≥10 câu thật, ghi nguồn <code>nguoi_dung</code>, chạy lượt mới và so</td></tr>
-<tr><td>3</td><td><b>Chạy lượt lặp ở model thứ hai</b> để biết độ ổn định có giữ khi đổi model không</td><td>Độ lặp lại mới đo trên <b>glm-5.2</b> (lượt 4 vs lượt 6: 26/26 câu cùng mức rủi ro); lượt Gemini (lượt 5) mới chỉ có 1 lượt</td><td>Chạy thêm 1 lượt Gemini cùng cấu hình lượt 5 → so mức rủi ro từng câu</td></tr>
+<tr><td>3</td><td><b>Chạy lượt lặp ở model thứ hai</b> để biết độ ổn định có giữ khi đổi model không</td><td>Độ lặp lại mới đo trên <b>glm-5.2</b> (lượt 4 vs lượt 6: 26/26 câu cùng kết quả xếp mức); lượt Gemini (lượt 5) mới chỉ có 1 lượt</td><td>Chạy thêm 1 lượt Gemini cùng cấu hình lượt 5 → so mức rủi ro từng câu</td></tr>
 <tr><td>4</td><td><b>Phiên người dùng thử</b> (bonus)</td><td><code>validation/log.md</code> còn trống — chưa biết hành vi thật khi dùng</td><td>2–3 người ngoài nhóm, 10 phút/người, ghi vai + trích nguyên văn</td></tr>
 </tbody></table>
 <div class="cols">
   <div><div class="note"><b>Phần đã làm được và cần giữ:</b> 7 cờ + mức có sàn dưới · lý do dẫn số · 2 kịch bản tấn công bị chặn ·
-  lượt 26/26 ở bộ 26 câu · <b>người thứ hai chấm độc lập 5/5 câu</b> · <b>độ lặp lại đo được</b> (lượt 4 vs lượt 6: 26/26 câu cùng mức) · 2 script đào data chạy lại được.</div></div>
+  lượt 26/26 ở bộ 26 câu · <b>người thứ hai chấm độc lập 5/5 câu</b> · <b>độ lặp lại đo được</b> (lượt 4 vs lượt 6: 26/26 câu cùng kết quả xếp mức) · 2 script đào data chạy lại được.</div></div>
   <div><div class="note"><b>Phần chưa làm được (ghi rõ, không giấu):</b> người dùng thử ngoài nhóm (bonus) ·
   tin xấu tự động (chưa có nguồn ổn định không cần API key) ·
   độ lặp lại ở model thứ hai (mới có 1 lượt Gemini).</div></div>

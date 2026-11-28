@@ -61,6 +61,7 @@ python web/server.py     # mở http://localhost:8000
 ## 5. Câu nào KHÔNG trả lời được (nói thật, không bịa)
 
 - Chưa có **người dùng thử** ngoài nhóm → `validation/log.md` ghi rõ "chưa làm" (mục **bonus** trong rubric không có điểm).
-- Chưa có **người thứ hai chấm 5 output** → mức độ khớp giữa các cách hiểu "đúng" chưa biết.
+- **Người thứ hai chấm 5 output:** **đã có** — Nguyễn Thuỳ Dương chấm độc lập **5/5 câu khớp** (T01 · K07 · K08 · R01 · R03) trên `eval/run-4.csv`, đạt ngưỡng ≥4/5 (`eval/second-grader-sheet.md`).
+- **Độ lặp lại đã đo:** lượt 6 chạy lại y hệt lượt 4 (cùng cấu hình cuối) → **26/26 câu cùng kết quả xếp mức rủi ro và cùng kết quả chấm** (`eval/report.md` §3c).
 - **Video demo dự phòng:** đã có ([L3A.mov](https://drive.google.com/file/d/1o8iK-fO3t9ln6jlYw8-qocpFj0FLdbch/view?usp=sharing)) — quay bằng `gemini-3.5-flash-lite`, khác model của các lượt eval (`glm-5.2`); nói rõ điểm này khi trình bày.
 - Khảo sát **đã có** bản xuất 36 phản hồi (giữ 26 đúng tiêu chí) + Dương xác nhận người trả lời ngoài nhóm; nhưng **chưa có người thứ hai chấm lại** các bảng đếm → nói rõ cách đếm và mẫu số khi bị hỏi (`evidence/summary.md`, `evidence/survey/README.md`).

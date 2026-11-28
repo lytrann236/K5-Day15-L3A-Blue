@@ -62,12 +62,13 @@ Lượt 3 → 4: xem `eval/report.md` §3b (nguyên nhân + cách sửa). Lượ
 | So sánh | Kết quả |
 |---|---|
 | Tỉ lệ đạt | 26/26 (100%) **= 26/26 (100%)** |
-| Câu **cùng mức rủi ro** (`muc_rui_ro` trong output) | **26/26** |
+| Câu **có trả mức rủi ro** (`muc_rui_ro` trong output) | 21 câu ở cả hai lượt → **21/21 cùng đúng mức** |
+| Câu **không trả mức rủi ro** (hỏi lại thiếu thông tin · thiếu dữ liệu · từ chối) | 5 câu ở cả hai lượt → **5/5 cùng không trả mức** |
 | Câu **cùng kết quả chấm** (cột `pass`) | **26/26** |
 | Lỗi kỹ thuật | 0 (lượt 4) · 0 (lượt 6) |
-| Token vào / ra trung bình mỗi câu | lượt 4: 2.949 / 3.131 · lượt 6: 2.382 / 2.434 |
+| Token vào / ra trung bình mỗi câu | lượt 4: 2.382 / 2.093 · lượt 6: 2.382 / 2.434 |
 
-→ Hệ thống **tất định ở mức mức rủi ro** trên bộ 26 câu khi chạy lại cùng cấu hình: không câu nào đổi mức, không câu nào trượt. Số token khác nhau vì câu trả lời dài/ngắn khác nhau, **không** phải vì logic khác. Chi tiết: `eval/report.md` §3c.
+→ Hệ thống **tất định ở mức rủi ro** trên bộ 26 câu khi chạy lại cùng cấu hình: 21 câu có mức thì không câu nào đổi mức, 5 câu không có mức thì không câu nào bị xếp mức oan, không câu nào trượt. Token **vào** giống hệt từng câu (2.382/câu, prompt giống nhau); token **ra** lệch nhẹ vì câu trả lời dài/ngắn khác nhau, **không** phải vì logic khác. Chi tiết: `eval/report.md` §3c.
 
 ## 6. Lỗi chính
 

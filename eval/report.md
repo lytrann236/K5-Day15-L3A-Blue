@@ -99,12 +99,13 @@ Token 0/0 = câu bị chặn trước khi gọi model (thiếu dữ liệu bắt
 | So sánh lượt 4 vs lượt 6 | Kết quả |
 |---|---|
 | Tỉ lệ đạt | 26/26 (100%) **= 26/26 (100%)** |
-| Câu **cùng mức rủi ro** (`muc_rui_ro` trong output) | **26/26** |
+| Câu **có trả mức rủi ro** (`muc_rui_ro` trong output) | 21 câu ở cả hai lượt → **21/21 cùng đúng mức** |
+| Câu **không trả mức rủi ro** (hỏi lại thiếu thông tin · thiếu dữ liệu · từ chối) | 5 câu ở cả hai lượt → **5/5 cùng không trả mức** |
 | Câu **cùng kết quả chấm** (cột `pass`) | **26/26** |
 | Lỗi kỹ thuật | 0 · 0 |
-| Token vào / ra trung bình mỗi câu | 2.949 / 3.131 · 2.382 / 2.434 |
+| Token vào / ra trung bình mỗi câu | 2.382 / 2.093 · 2.382 / 2.434 |
 
-- **Kết luận:** trên bộ 26 câu, hệ thống cho ra **cùng mức rủi ro và cùng kết quả chấm ở 26/26 câu** khi chạy lại cùng cấu hình → phần xếp mức rủi ro **tất định**, không phụ thuộc may rủi. Số token khác nhau là do câu trả lời dài/ngắn khác nhau (mô hình sinh lời giải thích khác chút), **không** phải vì logic khác — mức rủi ro và kết luận chấm vẫn giống hệt.
+- **Kết luận:** trên bộ 26 câu, hệ thống cho ra **cùng kết quả xếp mức rủi ro và cùng kết quả chấm ở 26/26 câu** khi chạy lại cùng cấu hình → phần xếp mức rủi ro **tất định**, không phụ thuộc may rủi. Token **vào** khớp tuyệt đối từng câu (2.382/câu — prompt giống nhau); token **ra** lệch nhẹ (2.093 → 2.434/câu) vì mô hình sinh lời giải thích dài/ngắn khác nhau, **không** phải vì logic khác — mức rủi ro và kết luận chấm vẫn giống hệt.
 - **Giới hạn:** độ lặp lại đo trên **bộ câu thử nội bộ 26 câu** (trong đó 17/26 câu là số liệu tự viết) và trên **1 provider + 1 model** → chưa đủ để kết luận cho dữ liệu ngoài bộ thử hay khi đổi model.
 
 ## 4. Còn lại
