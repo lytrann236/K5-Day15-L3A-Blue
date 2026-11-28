@@ -154,6 +154,7 @@ def call_provider(system, user):
 | `KeyError` ở `usage` hoặc tên trường | Bật `SHOW_RAW = True`, xem phản hồi thật, sửa tên trường |
 | `eval` báo "chưa gọi model thật" | `.env` chưa có `MODEL_PROVIDER`, hoặc token đều bằng 0 |
 | Một số câu lỗi giữa chừng | **Không sửa tay file kết quả.** Chạy lại `python run.py eval` thành lượt mới |
+| Nhà cung cấp treo / chậm (mỗi lượt hỏi mất hơn 3 phút) | Giảm timeout: `MODEL_TIMEOUT=90 python run.py eval` (mặc định 180 giây). `MODEL_RETRIES=2` giảm số lần thử lại (mặc định 3). Hai biến này đọc từ `.env` hoặc từ dòng lệnh |
 
 Lỡ lộ key (commit `.env`, dán lên kênh chung) thì **thu hồi key ngay** trên trang nhà cung cấp. Xoá file thôi là không đủ.
 
