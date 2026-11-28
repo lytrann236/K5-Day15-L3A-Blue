@@ -350,8 +350,8 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
 <div class="cols">
   <div><div class="note"><b>Phần đã làm được và cần giữ:</b> 7 cờ + mức có sàn dưới · lý do dẫn số · 2 kịch bản tấn công bị chặn ·
   lượt {PASS}/{TOTAL} ở bộ 26 câu · 2 script đào data chạy lại được.</div></div>
-  <div><div class="note"><b>Phần chưa làm được (ghi rõ, không giấu):</b> video 30 giây (cần màn hình thật) ·
-  người thứ hai chấm 5 output (cần người thật) ·
+  <div><div class="note"><b>Phần chưa làm được (ghi rõ, không giấu):</b> người thứ hai chấm 5 output (cần người thật) ·
+  người dùng thử ngoài nhóm (bonus) ·
   tin xấu tự động (chưa có nguồn ổn định không cần API key).</div></div>
 </div>
 <p class="foot">Nguồn: `eval/report.md` §4 · `validation/log.md` · `spec.md` §10.</p>
