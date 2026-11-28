@@ -17,7 +17,7 @@
 
 **Data `synthetic`:** Claude soạn nháp theo quy tắc nhãn ở spec.md §7, người kiểm nhãn: Trần Thị Lý — đếm cờ lại 12/12 câu (9 câu mức rủi ro + 3 câu hành vi), khớp 12/12; bảng kiểm ở `eval/README.md`. Ở CP3 nhóm chạy lại kiểm nhãn cho **20 câu có mức** (script `eval/check_labels.py`): 20/20 khớp, 6 câu còn lại kiểm bằng hành vi (thiếu thông tin / thiếu dữ liệu / tấn công). Data này **không phải bằng chứng pain**.
 
-**Data `data_that`:** số liệu thật từ `data/market_snapshot_cp3.json` (xem Dataset 2). **Data `nguoi_dung`:** câu hỏi lấy từ `evidence/summary.md` (khảo sát KS01–KS10, phỏng vấn P01–P03) — câu hỏi thật, số liệu thị trường đi kèm lấy từ nguồn thật.
+**Data `data_that`:** số liệu thật từ `data/market_snapshot_cp3.json` (xem Dataset 2). **Data `nguoi_dung`:** câu hỏi lấy từ `evidence/summary.md` (khảo sát KS01–KS26 trong mẫu 26 phản hồi phù hợp, phỏng vấn P01–P03) — câu hỏi thật, số liệu thị trường đi kèm lấy từ nguồn thật.
 
 ## Dataset 2 · Số liệu thị trường thật (`data/market_snapshot_cp3.json`)
 

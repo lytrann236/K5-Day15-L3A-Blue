@@ -11,10 +11,10 @@
 | 2 | Chạy thử 1 câu **có sẵn trong câu thử** | `python run.py` → gõ câu ở mục 2 dưới → thấy `muc_rui_ro` + lý do + token |
 | 3 | Mạng OK (API model + Binance) | 1 câu trả lời trong ~30–60 giây |
 | 4 | Mở sẵn 3 tab: slide · `eval/README.md` · `traces/run-4.jsonl` | để mở trace lúc giám khảo hỏi "câu này vì sao trượt?" |
-| 5 | Video dự phòng (nếu có) | mở bằng cửa sổ ẩn danh trước giờ demo |
+| 5 | Video dự phòng (nếu có) | mở bằng cửa sổ ẩn danh trước giờ demo — link: [L3A.mov](https://drive.google.com/file/d/1o8iK-fO3t9ln6jlYw8-qocpFj0FLdbch/view?usp=sharing) |
 
-> **Hiện trạng:** video 30 giây **chưa quay** (cần màn hình thật) — đã ghi rõ trong `README.md` + `validation/log.md`.
-> Nếu mạng hỏng lúc demo: chiếu `demo-slides.pdf` trang 4 (đã có 2 câu + output thật của lượt 4) và nói rõ đây là output đo được.
+> **Hiện trạng:** video 30 giây **đã có** — [L3A.mov](https://drive.google.com/file/d/1o8iK-fO3t9ln6jlYw8-qocpFj0FLdbch/view?usp=sharing) (quay trên máy Trần Thị Lý, bản chạy thử gọi AI thật câu T02, model `gemini-3.5-flash-lite`; các lượt eval chạy bằng `glm-5.2` — khác model, nói rõ khi trình bày).
+> Nếu mạng hỏng lúc demo: chiếu `demo-slides.pdf` trang 4 (đã có câu thường + câu khó + output thật của lượt 4) và nói rõ đây là output đo được.
 
 ## 2. Demo 1 câu thường + 1 câu khó (rubric R7)
 
@@ -50,5 +50,5 @@ Output thật của lượt 4 nằm trong `eval/run-4.csv` (mục `output`) — 
 
 - Chưa có **người dùng thử** ngoài nhóm → `validation/log.md` ghi rõ "chưa làm" (mục **bonus** trong rubric không có điểm).
 - Chưa có **người thứ hai chấm 5 output** → mức độ khớp giữa các cách hiểu "đúng" chưa biết.
-- **Video demo dự phòng** chưa quay (cần màn hình thật).
-- Khảo sát **chưa xác nhận người ngoài nhóm** → nói rõ nguồn nào đạt ngưỡng, nguồn nào chưa (`evidence/summary.md`).
+- **Video demo dự phòng:** đã có ([L3A.mov](https://drive.google.com/file/d/1o8iK-fO3t9ln6jlYw8-qocpFj0FLdbch/view?usp=sharing)) — quay bằng `gemini-3.5-flash-lite`, khác model của các lượt eval (`glm-5.2`); nói rõ điểm này khi trình bày.
+- Khảo sát **đã có** bản xuất 36 phản hồi (giữ 26 đúng tiêu chí) + Dương xác nhận người trả lời ngoài nhóm; nhưng **chưa có người thứ hai chấm lại** các bảng đếm → nói rõ cách đếm và mẫu số khi bị hỏi (`evidence/summary.md`, `evidence/survey/README.md`).

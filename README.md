@@ -104,7 +104,7 @@ Dương dùng ChatGPT/Codex hỗ trợ đọc kết quả khảo sát, tạo log
 | `TEAMS.md` | 1.0 | CP1 · **đúng format**, BTC quét khi chấm |
 | `canvas.md` | 1.4 | CP1, cập nhật CP2 |
 | `evidence/hypothesis.md` | 1.1 | trước khi tìm bằng chứng |
-| `evidence/data-mining.md` · `evidence/interviews/TEMPLATE.md` → `P1.md`… · `evidence/survey/TEMPLATE.md` | 1.2 | bắt đầu sau Zoom, xong CP3 |
+| `evidence/data-mining.md` · `evidence/interviews/TEMPLATE.md` → `P01.md`… · `evidence/survey/TEMPLATE.md` | 1.2 | bắt đầu sau Zoom, xong CP3 |
 | `evidence/summary.md` | 1.2 | CP3 |
 | `spec.md` | §0–§2: 1.1–1.3 · §3–§5: 2.1–2.3 · §7: 2.4 · §8: 4.2 · §10: suốt | §7 chốt CP2 · §0–§7 CP3 · đủ CP4 |
 | `data/DATA_CARD.md` | 2.4 | bản đầu CP2 |
@@ -127,5 +127,5 @@ Dương dùng ChatGPT/Codex hỗ trợ đọc kết quả khảo sát, tạo log
 | 4 | Bản chạy thử làm trọn lát cắt | `codebase/` · lệnh ở mục "Lệnh" |
 | 5 | Định nghĩa "tốt" + bộ câu thử | `data/DATA_CARD.md` · `eval/` |
 | 6 | Mô phỏng chi phí khi dùng thật | `cost/` |
-| 7 | Slide + demo + video dự phòng | `demo-slides.pdf` ở thư mục gốc · link video: **chưa quay** (cần màn hình thật để ghi thao tác chạy `python run.py`; nhóm ghi rõ phần này chưa làm được, không dùng video dựng sẵn) |
+| 7 | Slide + demo + video dự phòng | `demo-slides.pdf` ở thư mục gốc · link video 30s: [L3A.mov](https://drive.google.com/file/d/1o8iK-fO3t9ln6jlYw8-qocpFj0FLdbch/view?usp=sharing) — quay trên máy Trần Thị Lý, bản chạy thử gọi AI thật (câu T02), model `gemini-3.5-flash-lite` *(các lượt eval trong `eval/README.md` chạy bằng `glm-5.2`)* |
 | + | *Bonus:* người dùng thử | `validation/log.md` |
