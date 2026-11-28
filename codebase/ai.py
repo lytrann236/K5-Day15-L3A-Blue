@@ -31,10 +31,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Đặt True tạm khi cần xem nguyên phản hồi API (tìm đúng tên trường token).
 SHOW_RAW = False
 
-# Timeout mặc định cho một lần gọi model (giây).
+# Timeout mặc định cho một lần gọi model (giây) — ghi đè được bằng biến môi trường MODEL_TIMEOUT.
 TIMEOUT = 180
 
 # Số lần thử lại khi lỗi tạm thời (timeout, 429, 5xx) — lỗi mạng tức thời thì không thử lại.
+# Ghi đè được bằng MODEL_RETRIES (0 = không thử lại).
 RETRIES = 3
 RETRY_WAIT = 5  # giây nghỉ giữa hai lần thử (nhân dần theo số lần thử)
 
@@ -64,6 +65,15 @@ def load_env(path=os.path.join(ROOT, ".env")):
 
 
 load_env()
+# Cho phép chạy nhanh hơn khi nhà cung cấp chậm / treo: MODEL_TIMEOUT (giây), MODEL_RETRIES (số lần thử lại).
+try:
+    TIMEOUT = int(os.environ.get("MODEL_TIMEOUT") or TIMEOUT)
+except ValueError:
+    pass
+try:
+    RETRIES = int(os.environ.get("MODEL_RETRIES") or RETRIES)
+except ValueError:
+    pass
 MODEL_PROVIDER = (os.environ.get("MODEL_PROVIDER") or "fake").strip().lower()
 MODEL_NAME = (os.environ.get("MODEL_NAME") or "").strip()
 API_KEY = (os.environ.get("API_KEY") or "").strip()
@@ -75,12 +85,14 @@ BASE_URL = (os.environ.get("BASE_URL") or os.environ.get("API_BASE") or "").stri
 OPENAI_LIKE = {"openai", "openai-compatible", "deepseek", "groq", "openrouter", "vietapi", "together", "fireworks"}
 
 
-def post_json(url, headers, body, timeout=TIMEOUT, retries=RETRIES):
+def post_json(url, headers, body, timeout=None, retries=None):
     """Gửi POST JSON, trả về JSON phản hồi. Chỉ dùng thư viện chuẩn (urllib).
 
     Lỗi tạm thời (timeout, 429, 5xx) thì thử lại tối đa `retries` lần, nghỉ tăng dần.
     Lỗi khác (sai key 401/403, 400) thì ném ra ngay — thử lại cũng không được.
     """
+    timeout = TIMEOUT if timeout is None else timeout
+    retries = RETRIES if retries is None else retries
     last = None
     for attempt in range(retries + 1):
         req = urllib.request.Request(
