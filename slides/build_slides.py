@@ -344,7 +344,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
 <tbody>
 <tr><td>1</td><td><b>Lấy tin tức thật và chấm độ tin xấu</b> (tin nhẹ / nặng) để cờ 7 có mức độ</td><td>Hiện mọi tin “tạm dừng nạp rút” ra cùng một lý do → over-alert / under-alert (`eval/report.md` §4)</td><td>Bổ sung API tin công khai + câu thử phân loại tin; đo lại tỉ lệ đạt</td></tr>
 <tr><td>2</td><td><b>Thu thêm câu từ người dùng ngoài nhóm</b> để bộ 26 câu không còn phần lớn số liệu tự đặt</td><td>17/26 câu là <code>tu_viet</code>; điểm 100% đo trên dữ liệu do nhóm tự đặt</td><td>Thu ≥10 câu thật, ghi nguồn <code>nguoi_dung</code>, chạy lượt mới và so</td></tr>
-<tr><td>3</td><td><b>Chạy 2 lượt nữa để đo độ ổn định</b> (cùng bộ câu, khác prompt/đường dẫn API)</td><td>Mới có 1 lượt chính thức trên bộ 26 câu → chưa biết lặp lại bao nhiêu</td><td>3 lượt → báo trung bình + độ lệch, ghi run ID mới</td></tr>
+<tr><td>3</td><td><b>Chạy 2 lượt nữa để đo độ ổn định</b> (cùng bộ câu, cùng cấu hình sau khi sửa timeout)</td><td>Có 2 lượt hợp lệ trên bộ 26 câu (lượt 2: 25/26 · lượt 4: 26/26) nhưng chỉ 1 lượt ở cấu hình cuối → chưa đo được độ lặp lại của cùng một cấu hình</td><td>3 lượt cùng cấu hình → báo trung bình + độ lệch, ghi run ID mới</td></tr>
 <tr><td>4</td><td><b>Phiên người dùng thử</b> (bonus)</td><td><code>validation/log.md</code> còn trống — chưa biết hành vi thật khi dùng</td><td>2–3 người ngoài nhóm, 10 phút/người, ghi vai + trích nguyên văn</td></tr>
 </tbody></table>
 <div class="cols">
