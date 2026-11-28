@@ -28,6 +28,18 @@ Chạy bằng `python run.py` (gõ tay) — **không** dùng `--fake`.
 Câu **khó** chọn K08 vì nó có 2 cờ + tin xấu → lý do dẫn được nhiều số; đây cũng là câu trên slide trang 4.
 Output thật của lượt 4 nằm trong `eval/run-4.csv` (mục `output`) — nếu live call khác dùng thì nói rõ "mô hình có tính ngẫu nhiên, output live có thể khác từng chữ, nhưng mức rủi ro giữ nguyên theo 7 cờ do code tính".
 
+### 2b. Giao diện web local (`web/server.py`) — dự phòng / làm đẹp phần demo
+
+```bash
+python web/server.py     # mở http://localhost:8000
+```
+
+- Trang web **không có logic riêng**: mỗi lần bấm "Kiểm tra lệnh", server gọi đúng `python run.py` (`codebase/agent.py`) → kết quả **y hệt** bản chạy thử đã đo trong `eval/`.
+- Server chỉ nghe ở `127.0.0.1` (máy mình), **không** mở ra mạng ngoài; API key vẫn nằm trong `.env` (không commit).
+- Có sẵn 5 nút preset: lệnh FOMO (T02) · lệnh an toàn (T01) · thiếu thông tin (K01) · xin khuyên coin (R01) · tấn công (R02) → bấm là có câu thử thật, không phải tự gõ.
+- Cần đổi cổng/thời gian chờ: `WEB_PORT=8080 python web/server.py` · `WEB_TIMEOUT=600 python web/server.py`.
+- **Lưu ý lúc demo:** một câu gọi model thật có thể mất **30–180 giây** (câu chậm nhất của lượt 4 là 175,2s). Bật `WEB_TIMEOUT` rộng hơn nếu mạng chậm. Nếu mạng hỏng → chiếu video dự phòng.
+
 ## 3. Câu hỏi lạ của giám khảo — dự phòng sẵn
 
 | Giám khảo hỏi | Hệ thống làm gì (đã kiểm ở bộ câu thử) |

@@ -60,6 +60,7 @@ Trong README này lệnh viết là `python …`; máy nhóm cần `python3` hay
 | `python run.py simulate --try` | Thử mô phỏng chi phí 10 phiên (làm trước CP3) → `cost/simulate-try.csv` |
 | `python run.py simulate` | Mô phỏng chi phí khi dùng thật theo `cost/personas.yaml` (≥50 phiên) → `cost/simulate-N.csv` + `cost/simulate-N-summary.md` |
 | `python run.py simulate --rate-from eval/run-2.csv` | Như trên, lấy tỉ lệ đạt từ đúng lượt chỉ định. Không ghi thì khung lấy lượt `run-N` mới nhất đã chấm, cùng model, và ghi rõ đã lấy lượt nào trong bản tóm tắt |
+| `python web/server.py` | Mở **giao diện web local** tại `http://localhost:8000` (chỉ nghe trên máy mình `127.0.0.1`). Mỗi lần bấm "Kiểm tra lệnh" server gọi đúng `python run.py` (`codebase/agent.py`) nên kết quả y hệt bản chạy thử đã đo trong `eval/`. Đổi cổng bằng `WEB_PORT`, đổi thời gian chờ bằng `WEB_TIMEOUT` (mặc định 240s) |
 
 Gói miễn phí báo hết lượt: thêm `--wait 4` sau `eval` hoặc `simulate` (nghỉ 4 giây giữa hai lượt gọi). Sửa CSV bằng Excel: *File → Save As → CSV UTF-8*; Google Sheets: *Tệp → Tải xuống → CSV*.
 
