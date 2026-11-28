@@ -39,19 +39,20 @@ def esc(s):
 # ---------------------------------------------------------------- số liệu
 def cost_rows():
     """Bảng chi phí từ `cost/simulate-N-summary.md` (sinh bởi `python run.py simulate`)."""
-    files = sorted(glob.glob(os.path.join(ROOT, "cost", "simulate-*-summary.md")))
-    files = [f for f in files if "try" not in os.path.basename(f)]
+    files = [f for f in glob.glob(os.path.join(ROOT, "cost", "simulate-*-summary.md"))
+             if "try" not in os.path.basename(f)]
     if not files:
         return None, None, None
-    p = files[-1]
+
+    def num(path):
+        m = re.search(r"simulate-(\d+)", os.path.basename(path))
+        return int(m.group(1)) if m else -1
+
+    p = sorted(files, key=num)[-1]  # lượt số lớn nhất (không so sánh chuỗi: 10 < 2)
     txt = open(p, encoding="utf-8").read()
     lines = [ln.strip() for ln in txt.splitlines()]
-    rate = ""
-    for ln in lines:
-        if ln.startswith("Tỉ lệ đạt dùng để tính:"):
-            rate = ln.split(":", 1)[1].strip()
     head = next((ln for ln in lines if ln.startswith("| Model (giá)")), "")
-    body = []
+    cols, body = [], []
     if head:
         cols = [c.strip() for c in head.strip("|").split("|")]
         for ln in lines[lines.index(head) + 2:]:
@@ -65,12 +66,13 @@ def persona_users():
     """Quy mô người dùng 3 kịch bản từ `cost/personas.yaml` (không gõ tay vào slide)."""
     txt = read("cost/personas.yaml")
     block = ""
-    m = re.search(r"^users:\s*$([\s\S]*?)(?=^\S)", txt, re.M)
+    # `users:` có thể kèm comment cuối dòng → bỏ comment rồi mới so khớp khối.
+    m = re.search(r"^users:[ \t]*(?:#.*)?$([\s\S]*?)(?=^\S)", txt, re.M)
     if m:
         block = m.group(1)
     out = {}
     for key in ("low", "base", "high"):
-        mm = re.search(rf"^\s+{key}:\s*(\d+)\s*$", block, re.M)
+        mm = re.search(rf"^[ \t]+{key}:[ \t]*(\d+)[ \t]*(?:#.*)?$", block, re.M)
         if mm:
             out[key] = int(mm.group(1))
     return out
@@ -400,12 +402,12 @@ code { font-family: Consolas, monospace; background:#f0f3f6; padding: 0 3px; bor
 .flow { display:flex; gap: 6px; margin: .10in 0; }
 .step { flex:1; background:#0b3a5d; color:#fff; border-radius:7px; padding: 8px 9px; font-size: 12.8px; }
 .step span { display:block; color:#cfe3f2; font-size:11.8px; margin-top:3px; }
-.demo { border:1px solid #cfdae4; border-radius:8px; padding: 8px 11px; margin: .07in 0; }
-.demo-h { font-size: 15px; margin-bottom: 4px; }
+.demo { border:1px solid #cfdae4; border-radius:8px; padding: 6px 10px; margin: .045in 0; }
+.demo-h { font-size: 14px; margin-bottom: 3px; }
 .tag { display:inline-block; background:#0b3a5d; color:#fff; border-radius:4px; padding: 1px 7px; font-size: 11.5px; margin-right: 7px; }
-.io { display:flex; gap: 9px; margin-top: 4px; }
-.io .lbl { min-width: 92px; font-size: 12px; font-weight:700; color:#0b3a5d; padding-top:2px; }
-.io .txt { flex:1; background:#f7f9fb; border-radius:5px; padding: 6px 9px; font-size: 12.6px; font-family: Consolas, monospace; }
+.io { display:flex; gap: 9px; margin-top: 3px; }
+.io .lbl { min-width: 88px; font-size: 11.5px; font-weight:700; color:#0b3a5d; padding-top:2px; }
+.io .txt { flex:1; background:#f7f9fb; border-radius:5px; padding: 4px 8px; font-size: 11.5px; font-family: Consolas, monospace; line-height: 1.32; }
 .std { background:#fff8e6; border:1px solid #e8d79b; border-radius:6px; padding: 7px 10px; font-size: 14px; }
 .verdict { background:#eaf4ec; border-left:5px solid #2e7d32; border-radius:0 6px 6px 0; padding: 9px 12px; font-size: 15.5px; }
 .verdict .w { font-weight:800; color:#2e7d32; }
