@@ -1,3 +1,5 @@
+> ARCHIVE: [README.md](README.md) contains the current record (2026-11-28). This file is retained as an earlier snapshot.
+
 # Khảo sát — log và trạng thái nguồn
 
 > Nguồn khảo sát của nhóm. **Trạng thái: CHƯA đạt ngưỡng** (xem §4) — file này ghi lại đúng những gì đã xác nhận được, không tự bịa câu hỏi hay câu trả lời.
