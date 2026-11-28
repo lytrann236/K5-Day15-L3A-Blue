@@ -133,16 +133,55 @@ flowchart LR
   - Lượt 1, 2, 4 đều **đạt chuẩn "đạt"** (≥70% câu qua và 100% câu `tu_choi` qua); chi tiết `eval/report.md`, hồ sơ `eval/README.md`
 - **Video 30 giây — bản chạy thử gọi AI thật (câu T02):** https://drive.google.com/file/d/1o8iK-fO3t9ln6jlYw8-qocpFj0FLdbch/view?usp=sharing — quay trên máy Trần Thị Lý bằng `gemini-3.5-flash-lite`; các lượt eval trong `eval/README.md` chạy bằng `glm-5.2`.
 ## §8. Chi phí khi dùng thật *(guide 4.2)*
-Mô phỏng 50 phiên, seed 42, run ID `simulate-3@20261128-123458`; không có phiên lỗi. Token vào/ra đo từ `usage` API của `gemini-3.5-flash-lite` (66.202 / 17.642 token tổng). Persona, giá, tỷ giá và giả định quy mô người dùng có nguồn/nhãn tự ước tính trong `cost/personas.yaml`; bảng đầu vào chi tiết và giới hạn ROI ở `cost/cost-estimate.md`. Dữ liệu chi tiết: `cost/simulate-3.csv`, `cost/simulate-3-summary.md`, `traces/simulate-3.jsonl`.
 
-| Model (giá USD / 1M token vào-ra) | Chi phí / phiên | Chi phí / task thành công | Tháng — thấp (50.000) | Tháng — cơ sở (200.000) | Tháng — cao (1.000.000) | / người / tháng cơ sở |
+*(Chi tiết đầy đủ trong `cost/cost-estimate.md`; bảng dưới lấy nguyên văn từ `cost/simulate-N-summary.md` — file do `python run.py simulate` sinh ra, không gõ tay số.)*
+
+- **Đầu vào**: 3 persona (`dung_it` 50% · 4 phiên/người/tháng · 1 lượt hỏi/phiên · `dung_vua` 30% · 10 · 3 · `dung_nhieu` 20% · 20 · 5) + 3 kịch bản quy mô (50.000 / 200.000 / 1.000.000 người; track E — nguồn công khai Vietstock 31/07/2025, ~17 triệu người Việt sở hữu crypto) + **3 mức giá model** (`gemini-3.1-flash-lite` 0,25/1,50 $ · `gemini-3.5-flash-lite` 0,30/2,50 $ · `gemini-4-hydrogen` 1,50/7,50 $ mỗi 1M token, nguồn `de-bai/further-reading/model-prices.md`, xem 25/11/2026). Nguồn đầy đủ: `cost/personas.yaml`.
+- Nhóm chạy **hai lượt mô phỏng 50 phiên** (cùng seed 42, cùng persona) trên **hai model khác nhau**.
+
+### Lượt mô phỏng `simulate-2` · 50 phiên · model đo `glm-5.2`
+
+Run ID `simulate-2@20261128-130244` · seed 42 · 0/50 phiên lỗi · **tỉ lệ đạt dùng để tính: 25/26 (96,2%) — lượt `run-2@20261128-041057` (`eval/run-2.csv`)** — lượt chính theo rubric R6 (tỉ lệ đạt của lượt 2, cùng model `glm-5.2`).
+
+| Model (giá) | Chi phí / phiên | Chi phí / task thành công | Chi phí / câu hỏi đạt | Chi phí / tháng — thấp (50.000 người) | Chi phí / tháng — cơ sở (200.000 người) | Chi phí / tháng — cao (1.000.000 người) | Chi phí / người / tháng (cơ sở) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gemini-3.1-flash-lite (vào 0.25 · ra 1.5 $/1M) | $0.0102 (≈ 264 ₫) | $0.0106 (≈ 275 ₫) | $0.0042 (≈ 109 ₫) | $6,228.29 (≈ 160.937.844 ₫) | $24,913.15 (≈ 643.751.377 ₫) | $124,565.76 (≈ 3.218.756.885 ₫) | $0.1246 (≈ 3.219 ₫) |
+| gemini-3.5-flash-lite (vào 0.3 · ra 2.5 $/1M) | $0.0163 (≈ 421 ₫) | $0.0169 (≈ 438 ₫) | $0.0067 (≈ 174 ₫) | $9,925.40 (≈ 256.470.662 ₫) | $39,701.62 (≈ 1.025.882.650 ₫) | $198,508.09 (≈ 5.129.413.248 ₫) | $0.1985 (≈ 5.129 ₫) |
+| gemini-4-hydrogen (vào 1.5 · ra 7.5 $/1M) | $0.0528 (≈ 1.363 ₫) | $0.0549 (≈ 1.418 ₫) | $0.0218 (≈ 563 ₫) | $32,116.60 (≈ 829.887.246 ₫) | $128,466.41 (≈ 3.319.548.983 ₫) | $642,332.06 (≈ 16.597.744.914 ₫) | $0.6423 (≈ 16.598 ₫) |
+
+| Persona | Số phiên mô phỏng | Lượt hỏi / phiên | Token vào / phiên | Token ra / phiên | Gọi model / phiên | Gọi công cụ / phiên |
 |---|---:|---:|---:|---:|---:|---:|
-| `gemini-3.5-flash-lite` (0,30 / 2,50) | $0,0013 (≈33 ₫) | $0,0013 (≈33 ₫) | $771,41 | $3.085,66 | $15.428,29 | $0,0154 (≈399 ₫) |
-| `gemini-4-hydrogen` (1,50 / 7,50; giá so sánh) | $0,0046 (≈120 ₫) | $0,0046 (≈120 ₫) | $2.798,39 | $11.193,57 | $55.967,83 | $0,0560 (≈1.446 ₫) |
+| dung_it | 23 | 1 | 2693 | 2311 | 0.9 | 3.9 |
+| dung_vua | 16 | 3 | 7740 | 7006 | 2.6 | 11.7 |
+| dung_nhieu | 11 | 5 | 12352 | 11100 | 4.3 | 19.6 |
 
-Tỉ lệ đạt dùng để tính là 26/26 (100%) từ `run-5@20261128-114755` (`eval/run-5.csv`), cùng model Gemini với mô phỏng. **Sai khác rubric R6:** rubric yêu cầu dùng tỉ lệ đạt của lượt 2 cùng model; `run-2` là `glm-5.2` trong khi nhóm có key Gemini. Vì vậy không thể cung cấp kết quả đúng nghĩa “lượt 2, cùng model”; báo cáo dùng run-5 và công khai sai khác, không sửa lịch sử chạy. Giá theo `de-bai/further-reading/model-prices.md` (xem 25/11/2026), tỷ giá 25.839,82 ₫/USD theo `cost/personas.yaml`.
+### Lượt mô phỏng `simulate-3` · 50 phiên · model đo `gemini-3.5-flash-lite`
 
-Impact §2 là 660 phút/tháng cho nhóm tham chiếu 22 người (30 phút/người/tháng), nhưng là giả định về thời gian kiểm tra hiện tại, **không phải thời gian tiết kiệm đã đo**. Chi phí ước tính thấp, song chưa đủ dữ liệu để kết luận ROI; cần đo mức tiết kiệm và giá trị thời gian qua thử nghiệm người dùng.
+Run ID `simulate-3@20261128-123458` · seed 42 · 0/50 phiên lỗi · **tỉ lệ đạt dùng để tính: 26/26 (100%) — lượt `run-5@20261128-114755` (`eval/run-5.csv`)** — lượt chạy thêm trên model Gemini (tỉ lệ đạt của lượt 5 — cùng model).
+
+| Model (giá) | Chi phí / phiên | Chi phí / task thành công | Chi phí / câu hỏi đạt | Chi phí / tháng — thấp (50.000 người) | Chi phí / tháng — cơ sở (200.000 người) | Chi phí / tháng — cao (1.000.000 người) | Chi phí / người / tháng (cơ sở) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gemini-3.1-flash-lite (vào 0.25 · ra 1.5 $/1M) | $0.00086 (≈ 22 ₫) | $0.00086 (≈ 22 ₫) | $0.00034 (≈ 9 ₫) | $519.33 (≈ 13.419.461 ₫) | $2,077.33 (≈ 53.677.845 ₫) | $10,386.65 (≈ 268.389.224 ₫) | $0.0104 (≈ 268 ₫) |
+| gemini-3.5-flash-lite (vào 0.3 · ra 2.5 $/1M) | $0.0013 (≈ 33 ₫) | $0.0013 (≈ 33 ₫) | $0.00051 (≈ 13 ₫) | $771.41 (≈ 19.933.211 ₫) | $3,085.66 (≈ 79.732.846 ₫) | $15,428.29 (≈ 398.664.229 ₫) | $0.0154 (≈ 399 ₫) |
+| gemini-4-hydrogen (vào 1.5 · ra 7.5 $/1M) | $0.0046 (≈ 120 ₫) | $0.0046 (≈ 120 ₫) | $0.0018 (≈ 47 ₫) | $2,798.39 (≈ 72.309.929 ₫) | $11,193.57 (≈ 289.239.715 ₫) | $55,967.83 (≈ 1.446.198.574 ₫) | $0.0560 (≈ 1.446 ₫) |
+
+| Persona | Số phiên mô phỏng | Lượt hỏi / phiên | Token vào / phiên | Token ra / phiên | Gọi model / phiên | Gọi công cụ / phiên |
+|---|---:|---:|---:|---:|---:|---:|
+| dung_it | 23 | 1 | 549 | 153 | 0.9 | 3.9 |
+| dung_vua | 16 | 3 | 1576 | 429 | 2.6 | 11.7 |
+| dung_nhieu | 11 | 5 | 2578 | 661 | 4.3 | 19.6 |
+
+- **Impact / người / tháng** (`spec.md` §2): 30 phút / người / tháng — là giả định ước tính về thời gian kiểm tra hiện tại, **không phải thời gian tiết kiệm đã đo**.
+
+- Lượt `simulate-2` · model `gemini-3.1-flash-lite`: **$0.1246 (≈ 3.219 ₫)** / người / tháng (kịch bản cơ sở 200.000 người)
+- Lượt `simulate-2` · model `gemini-3.5-flash-lite`: **$0.1985 (≈ 5.129 ₫)** / người / tháng (kịch bản cơ sở 200.000 người)
+- Lượt `simulate-2` · model `gemini-4-hydrogen`: **$0.6423 (≈ 16.598 ₫)** / người / tháng (kịch bản cơ sở 200.000 người)
+- Lượt `simulate-3` · model `gemini-3.1-flash-lite`: **$0.0104 (≈ 268 ₫)** / người / tháng (kịch bản cơ sở 200.000 người)
+- Lượt `simulate-3` · model `gemini-3.5-flash-lite`: **$0.0154 (≈ 399 ₫)** / người / tháng (kịch bản cơ sở 200.000 người)
+- Lượt `simulate-3` · model `gemini-4-hydrogen`: **$0.0560 (≈ 1.446 ₫)** / người / tháng (kịch bản cơ sở 200.000 người)
+
+- **Kết luận**: chi phí model rất nhỏ so với impact ước tính ở §2 (rẻ nhất ~$0.0104 (≈ 268 ₫) / người / tháng ở kịch bản cơ sở) → **về mặt chi phí bài toán đáng làm**. Tuy nhiên **chưa thể kết luận ROI**: nhóm chưa đo được Nexus tiết kiệm bao nhiêu thời gian hay giá trị thời gian của người dùng → cần thử nghiệm người dùng (`validation/log.md`, chưa làm). Chi phí ngoài model (hosting, lưu trữ, giờ công người duyệt) xem `cost/cost-estimate.md` §4.
+- **Sai khác rubric R6 được công khai:** rubric yêu cầu dùng tỉ lệ đạt của *lượt 2*. Lượt `simulate-2` (model `glm-5.2`) dùng đúng tỉ lệ đạt của lượt 2 (`25/26 = 96,2%`) → đáp ứng điều kiện. Lượt `simulate-3` (model `gemini-3.5-flash-lite`) dùng tỉ lệ đạt của lượt 5 (`26/26`) vì `run-2` chạy bằng `glm-5.2` — không dùng làm tỉ lệ cùng model được; nhóm không sửa lịch sử các lượt đã chạy.
 
 ## §9. Rủi ro & an toàn
 - Dữ liệu: không thu thông tin tài khoản sàn, không thu số dư thật; trích dẫn khảo sát / phỏng vấn đã ẩn tên.
@@ -173,4 +212,7 @@ Impact §2 là 660 phút/tháng cho nhóm tham chiếu 22 người (30 phút/ng�
 
 | Thời điểm | Đổi gì | Vì sao |
 |---|---|---|
+| 28/11 13:50 | `cost/cost-estimate.md` §2–§4 + `spec.md` §8: hợp nhất **hai** lượt mô phỏng 50 phiên — `cost/simulate-2.csv` (model `glm-5.2`, tỉ lệ đạt lượt 2 = 25/26 theo rubric R6) và `cost/simulate-3.csv` (model `gemini-3.5-flash-lite`, tỉ lệ đạt lượt 5 = 26/26) — cùng bảng chi phí, so với impact 30 phút/người/tháng; thêm mức giá `gemini-3.1-flash-lite` vào `cost/personas.yaml` (3 mức giá, cùng nguồn + ngày xem) | rubric R6: `python run.py simulate` ≥50 phiên, ≥2 mức giá model có link + ngày xem, 3 kịch bản quy mô, so chi phí/người/tháng với impact/người/tháng; số trong tài liệu chép tự động từ file mô phỏng, không gõ tay |
+| 28/11 13:50 | `cost/cost-estimate.md` §2–§4 + `spec.md` §8: hợp nhất **hai** lượt mô phỏng 50 phiên — `cost/simulate-2.csv` (model `glm-5.2`, tỉ lệ đạt lượt 2 = 25/26 theo rubric R6) và `cost/simulate-3.csv` (model `gemini-3.5-flash-lite`, tỉ lệ đạt lượt 5 = 26/26) — cùng bảng chi phí, so với impact 30 phút/người/tháng; thêm mức giá `gemini-3.1-flash-lite` vào `cost/personas.yaml` (3 mức giá, cùng nguồn + ngày xem) | rubric R6: `python run.py simulate` ≥50 phiên, ≥2 mức giá model có link + ngày xem, 3 kịch bản quy mô, so chi phí/người/tháng với impact/người/tháng; số trong tài liệu chép tự động từ file mô phỏng, không gõ tay |
+| 28/11 13:49 | `cost/cost-estimate.md` §2–§4 + `spec.md` §8: hợp nhất **hai** lượt mô phỏng 50 phiên — `cost/simulate-2.csv` (model `glm-5.2`, tỉ lệ đạt lượt 2 = 25/26 theo rubric R6) và `cost/simulate-3.csv` (model `gemini-3.5-flash-lite`, tỉ lệ đạt lượt 5 = 26/26) — cùng bảng chi phí, so với impact 30 phút/người/tháng; thêm mức giá `gemini-3.1-flash-lite` vào `cost/personas.yaml` (3 mức giá, cùng nguồn + ngày xem) | rubric R6: `python run.py simulate` ≥50 phiên, ≥2 mức giá model có link + ngày xem, 3 kịch bản quy mô, so chi phí/người/tháng với impact/người/tháng; số trong tài liệu chép tự động từ file mô phỏng, không gõ tay |
 | 28/11/2026 12:34 | `cost/personas.yaml`: đồng bộ giá với model Gemini thực chạy; sinh `simulate-3` 50 phiên, seed 42, token API thật; cập nhật báo cáo chi phí, §8 và slide | Chỉ có API key Gemini; dùng tỷ lệ đạt `run-5` (cùng model), không thể dùng `run-2` là `glm-5.2` theo đúng điều kiện lượt 2 cùng model của rubric R6. Sai khác được ghi rõ tại `cost/cost-estimate.md` và §8; không sửa kết quả chạy cũ. |

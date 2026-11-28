@@ -38,28 +38,43 @@ def esc(s):
 
 # ---------------------------------------------------------------- số liệu
 def cost_rows():
-    """Bảng chi phí từ `cost/simulate-N-summary.md` (sinh bởi `python run.py simulate`)."""
+    """Bảng chi phí từ các `cost/simulate-N-summary.md` (sinh bởi `python run.py simulate`).
+
+    Trả về danh sách lượt (mỗi lượt: tên file · cột · dòng · model đo · tỉ lệ đạt),
+    sắp theo số lượt (không so sánh chuỗi: 10 < 2).
+    """
     files = [f for f in glob.glob(os.path.join(ROOT, "cost", "simulate-*-summary.md"))
              if "try" not in os.path.basename(f)]
     if not files:
-        return None, None, None
+        return []
 
     def num(path):
         m = re.search(r"simulate-(\d+)", os.path.basename(path))
         return int(m.group(1)) if m else -1
 
-    p = sorted(files, key=num)[-1]  # lượt số lớn nhất (không so sánh chuỗi: 10 < 2)
-    txt = open(p, encoding="utf-8").read()
-    lines = [ln.strip() for ln in txt.splitlines()]
-    head = next((ln for ln in lines if ln.startswith("| Model (giá)")), "")
-    cols, body = [], []
-    if head:
-        cols = [c.strip() for c in head.strip("|").split("|")]
-        for ln in lines[lines.index(head) + 2:]:
-            if not ln.startswith("|"):
-                break
-            body.append([c.strip() for c in ln.strip("|").split("|")])
-    return cols, body, os.path.basename(p)
+    runs = []
+    for path in sorted(files, key=num):
+        txt = open(path, encoding="utf-8").read()
+        lines = [ln.strip() for ln in txt.splitlines()]
+        head = next((ln for ln in lines if ln.startswith("| Model (giá)")), "")
+        cols, body = [], []
+        if head:
+            cols = [c.strip() for c in head.strip("|").split("|")]
+            for ln in lines[lines.index(head) + 2:]:
+                if not ln.startswith("|"):
+                    break
+                body.append([c.strip() for c in ln.strip("|").split("|")])
+        model = ""
+        m2 = re.search(r"^- Token đo trên model: (.+?)\.", txt, re.M)
+        if m2:
+            model = m2.group(1)
+        rate = ""
+        m3 = re.search(r"^Tỉ lệ đạt dùng để tính: (.+)$", txt, re.M)
+        if m3:
+            rate = m3.group(1)
+        runs.append({"file": os.path.basename(path), "cols": cols, "body": body,
+                     "model": model, "rate": rate})
+    return runs
 
 
 def persona_users():
@@ -108,7 +123,7 @@ def main():
     n_total = len(rows)
     pass_rate = f"{n_pass / n_total:.1%}".replace(".0%", "%").replace(".", ",")
 
-    cost_cols, cost_body, cost_file = cost_rows()
+    cost_runs = cost_rows()
     u = persona_users()
     if u:
         users_txt = f"thấp {u['low']:,}".replace(",", ".") + f" · cơ sở {u['base']:,}".replace(",", ".") + f" · cao {u['high']:,}".replace(",", ".")
@@ -277,19 +292,27 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
 """
 
     # ---------------------------------------------------------------- trang 6
-    if cost_cols and cost_body:
-        head_cells = "".join(f"<th>{esc(c)}</th>" for c in cost_cols)
-        body_rows = ""
-        for r in cost_body:
-            cells = ""
-            for i, c in enumerate(r):
-                if i == 0:
-                    cells += f"<td><b>{esc(c)}</b></td>"
-                else:
-                    cells += f"<td>{esc(c)}</td>"
-            body_rows += f"<tr>{cells}</tr>"
-        cost_table = f"""<table class="tbl compact"><thead><tr>{head_cells}</tr></thead><tbody>{body_rows}</tbody></table>"""
-        cost_note = f"<p class='foot'>Nguồn: <code>{esc(cost_file)}</code> (sinh tự động bởi <code>python run.py simulate</code>) · <code>cost/personas.yaml</code> · <code>cost/cost-estimate.md</code>.</p>"
+    if cost_runs:
+        blocks = []
+        files_txt = []
+        for run in cost_runs:
+            if not run["cols"] or not run["body"]:
+                continue
+            head_cells = "".join(f"<th>{esc(c)}</th>" for c in run["cols"])
+            body_rows = ""
+            for r in run["body"]:
+                cells = ""
+                for i, c in enumerate(r):
+                    cells += f"<td><b>{esc(c)}</b></td>" if i == 0 else f"<td>{esc(c)}</td>"
+                body_rows += f"<tr>{cells}</tr>"
+            blocks.append(
+                f"<p class='runhead'><b>{esc(run['file'])}</b> · đo trên <code>{esc(run['model'])}</code> · {esc(run['rate'])}</p>"
+                f"<table class=\"tbl compact\"><thead><tr>{head_cells}</tr></thead><tbody>{body_rows}</tbody></table>")
+            files_txt.append(run["file"])
+        cost_table = ("".join(blocks) if blocks else
+                      "<p class='mut'>Chưa có bảng mô phỏng — chạy <code>python run.py simulate</code> (50 phiên, seed 42) để sinh <code>cost/simulate-N-summary.md</code>.</p>")
+        cost_note = ("<p class='foot'>Nguồn: " + " · ".join("<code>%s</code>" % esc(f) for f in files_txt) +
+                     " (sinh tự động bởi <code>python run.py simulate</code>) · <code>cost/personas.yaml</code> · <code>cost/cost-estimate.md</code>.</p>") if files_txt else ""
     else:
         cost_table = "<p class='mut'>Chưa có bảng mô phỏng — chạy <code>python run.py simulate</code> (50 phiên, seed 42) để sinh <code>cost/simulate-N-summary.md</code>.</p>"
         cost_note = ""
@@ -304,8 +327,8 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
   Persona chia theo tỉ lệ: <code>dung_it</code> 0,5 (4 lượt/phiên) · <code>dung_vua</code> 0,3 (10 lượt) · <code>dung_nhieu</code> 0,2 (20 lượt).
   50 phiên, seed 42.</div></div>
   <div><div class="note"><b>Giá dùng để tính</b> (nguồn <code>de-bai/further-reading/model-prices.md</code>, xem 25/11/2026):
-  <code>gemini-3.5-flash-lite</code> 0,30/2,50 $ mỗi 1M token · <code>gemini-4-hydrogen</code> 1,50/7,50 $.
-  Token đo trên Gemini 3.5 Flash-Lite. Tỉ lệ đạt lấy từ <code>run-5</code> cùng model; R6 yêu cầu lượt 2 cùng model nhưng <code>run-2</code> dùng GLM-5.2, nên đây là sai khác rubric đã công khai trong báo cáo.</div></div>
+  <code>gemini-3.1-flash-lite</code> 0,25/1,50 $ · <code>gemini-3.5-flash-lite</code> 0,30/2,50 $ · <code>gemini-4-hydrogen</code> 1,50/7,50 $ mỗi 1M token.
+  Hai lượt mô phỏng: <code>simulate-2</code> đo trên GLM-5.2 (tỉ lệ đạt lượt <b>2</b> = 25/26 theo rubric R6) · <code>simulate-3</code> đo trên Gemini 3.5 Flash-Lite (tỉ lệ đạt lượt 5 = 26/26, cùng model — R6 yêu cầu lượt 2 cùng model nên đây là sai khác đã công khai trong báo cáo).</div></div>
 </div>
 {cost_note}
 """
@@ -383,6 +406,7 @@ li { margin: .025in 0; }
 .cols { display:flex; gap: .28in; margin-top: .06in; }
 .cols > div { flex: 1; min-width: 0; }
 .mut { color:#5b6b78; font-size: 12.5px; }
+.runhead { margin: .06in 0 .01in; font-size: 12.5px; color:#2f4256; }
 .mono { font-family: Consolas, monospace; }
 .sm { font-size: 12px; }
 code { font-family: Consolas, monospace; background:#f0f3f6; padding: 0 3px; border-radius: 3px; font-size: 13px; }
