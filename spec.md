@@ -139,7 +139,7 @@ flowchart LR
 *(Chi tiết đầy đủ trong `cost/cost-estimate.md`; bảng dưới lấy nguyên văn từ `cost/simulate-N-summary.md` — file do `python run.py simulate` sinh ra, không gõ tay số.)*
 
 - **Đầu vào**: 3 persona (`dung_it` 50% · 4 phiên/người/tháng · 1 lượt hỏi/phiên · `dung_vua` 30% · 10 · 3 · `dung_nhieu` 20% · 20 · 5) + 3 kịch bản quy mô (50.000 / 200.000 / 1.000.000 người; track E — nguồn công khai Vietstock 31/07/2025, ~17 triệu người Việt sở hữu crypto) + **3 mức giá model** (`gemini-3.1-flash-lite` 0,25/1,50 $ · `gemini-3.5-flash-lite` 0,30/2,50 $ · `gemini-4-hydrogen` 1,50/7,50 $ mỗi 1M token, nguồn `de-bai/further-reading/model-prices.md`, xem 25/11/2026). Nguồn đầy đủ: `cost/personas.yaml`.
-- Nhóm chạy **hai lượt mô phỏng 50 phiên** (cùng seed 42, cùng persona) trên **hai model khác nhau**.
+- Nhóm chạy **hai lượt mô phỏng 50 phiên chính** (cùng seed 42, cùng persona) trên **hai model khác nhau**, cộng **một lượt lặp lại** (`simulate-1`, y hệt `simulate-3`) để đo độ ổn định của phép đo.
 
 ### Lượt mô phỏng `simulate-2` · 50 phiên · model đo `glm-5.2`
 
@@ -172,6 +172,22 @@ Run ID `simulate-3@20261128-123458` · seed 42 · 0/50 phiên lỗi · **tỉ l�
 | dung_it | 23 | 1 | 549 | 153 | 0.9 | 3.9 |
 | dung_vua | 16 | 3 | 1576 | 429 | 2.6 | 11.7 |
 | dung_nhieu | 11 | 5 | 2578 | 661 | 4.3 | 19.6 |
+
+### Lượt mô phỏng `simulate-1` · 50 phiên · model đo `gemini-3.5-flash-lite`
+
+Run ID `simulate-1@20261128-115415` · seed 42 · 0/50 phiên lỗi · **tỉ lệ đạt dùng để tính: 26/26 (100%) — lượt `run-5@20261128-114755` (`eval/run-5.csv`)** — **lượt lặp lại y hệt `simulate-3`** (cùng seed 42, cùng persona, cùng model) — dùng làm bằng chứng độ ổn định của phép đo chi phí, không phải model mới.
+
+| Model (giá) | Chi phí / phiên | Chi phí / task thành công | Chi phí / câu hỏi đạt | Chi phí / tháng — thấp (50.000 người) | Chi phí / tháng — cơ sở (200.000 người) | Chi phí / tháng — cao (1.000.000 người) | Chi phí / người / tháng (cơ sở) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gemini-3.1-flash-lite (vào 0.25 · ra 1.5 $/1M) | $0.00087 (≈ 22 ₫) | $0.00087 (≈ 22 ₫) | $0.00035 (≈ 9 ₫) | $526.29 (≈ 13.599.265 ₫) | $2,105.16 (≈ 54.397.058 ₫) | $10,525.82 (≈ 271.985.290 ₫) | $0.0105 (≈ 272 ₫) |
+| gemini-3.5-flash-lite (vào 0.3 · ra 2.5 $/1M) | $0.0013 (≈ 33 ₫) | $0.0013 (≈ 33 ₫) | $0.00051 (≈ 13 ₫) | $783.01 (≈ 20.232.884 ₫) | $3,132.05 (≈ 80.931.534 ₫) | $15,660.24 (≈ 404.657.672 ₫) | $0.0157 (≈ 405 ₫) |
+| gemini-4-hydrogen (vào 1.5 · ra 7.5 $/1M) | $0.0047 (≈ 121 ₫) | $0.0047 (≈ 121 ₫) | $0.0019 (≈ 48 ₫) | $2,833.18 (≈ 73.208.945 ₫) | $11,332.73 (≈ 292.835.781 ₫) | $56,663.67 (≈ 1.464.178.905 ₫) | $0.0567 (≈ 1.464 ₫) |
+
+| Persona | Số phiên mô phỏng | Lượt hỏi / phiên | Token vào / phiên | Token ra / phiên | Gọi model / phiên | Gọi công cụ / phiên |
+|---|---:|---:|---:|---:|---:|---:|
+| dung_it | 23 | 1 | 549 | 158 | 0.9 | 3.9 |
+| dung_vua | 16 | 3 | 1576 | 425 | 2.6 | 11.7 |
+| dung_nhieu | 11 | 5 | 2578 | 684 | 4.3 | 19.6 |
 
 - **Impact / người / tháng** (`spec.md` §2): 30 phút / người / tháng — là giả định ước tính về thời gian kiểm tra hiện tại, **không phải thời gian tiết kiệm đã đo**.
 
@@ -214,7 +230,7 @@ Run ID `simulate-3@20261128-123458` · seed 42 · 0/50 phiên lỗi · **tỉ l�
 
 | Thời điểm | Đổi gì | Vì sao |
 |---|---|---|
-| 28/11 13:50 | `cost/cost-estimate.md` §2–§4 + `spec.md` §8: hợp nhất **hai** lượt mô phỏng 50 phiên — `cost/simulate-2.csv` (model `glm-5.2`, tỉ lệ đạt lượt 2 = 25/26 theo rubric R6) và `cost/simulate-3.csv` (model `gemini-3.5-flash-lite`, tỉ lệ đạt lượt 5 = 26/26) — cùng bảng chi phí, so với impact 30 phút/người/tháng; thêm mức giá `gemini-3.1-flash-lite` vào `cost/personas.yaml` (3 mức giá, cùng nguồn + ngày xem) | rubric R6: `python run.py simulate` ≥50 phiên, ≥2 mức giá model có link + ngày xem, 3 kịch bản quy mô, so chi phí/người/tháng với impact/người/tháng; số trong tài liệu chép tự động từ file mô phỏng, không gõ tay |
+| 28/11 15:22 | `cost/cost-estimate.md` §2–§3 + `spec.md` §8: thêm **lượt lặp `simulate-1`** (50 phiên, y hệt `simulate-3` — cùng seed 42, cùng persona, cùng model `gemini-3.5-flash-lite`; token vào khớp tuyệt đối 50/50 phiên, token ra lệch -1,8%) làm **bằng chứng độ ổn định của phép đo chi phí**; số chép tự động từ `cost/simulate-1-summary.md` (sinh bằng `cost/simulate.py:summarize()`) | bổ sung bằng chứng độ lặp lại ở mức mô phỏng chi phí (song song với lượt eval 6 đã đo độ lặp lại ở mức đánh giá); không đổi chuẩn R6, không sửa kết quả lượt đã chạy |
 | 28/11 14:26 | `README.md` §Lệnh + `docs/demo-runbook.md` §2b: ghi lệnh chạy **giao diện web local** `python web/server.py` (nhóm thêm ở commit `f9391b5`) — server chỉ nghe `127.0.0.1`, mỗi lần bấm gọi đúng `python run.py` nên kết quả y hệt lượt đã đo trong `eval/`; có 5 preset câu thử thật + ghi chú thời gian chờ 30–180s | rubric R7 (demo trực tiếp): có đường dẫn để lên sân mà không đụng code, và nói rõ độ trễ để không tưởng treo; không đổi logic hệ thống |
 | 28/11 15:05 | `web/server.py`: sửa lỗi **POST treo vô hạn** khi model chậm — `subprocess.run(timeout=)` chỉ kill `run.py`, nhưng tiến trình cháu `codebase/app.py` vẫn giữ pipe stdout nên lệnh chờ đọc pipe không bao giờ kết thúc (2 lần smoke test treo ở 240s/660s). Đổi sang `Popen` + `_kill_tree()` (`taskkill /T` trên Windows, `killpg` trên POSIX) + dọn dấu nhắc `>` của app.py | demo R7 phải **không treo** khi mạng chậm: test hồi quy `TEMP/web_timeout_test.py` với `WEB_TIMEOUT=1` → server trả lỗi "model trả lời quá lâu" sau **1,3s** (trước khi sửa: treo). Logic hệ thống (`codebase/`) không đổi |
 | 28/11/2026 12:34 | `cost/personas.yaml`: đồng bộ giá với model Gemini thực chạy; sinh `simulate-3` 50 phiên, seed 42, token API thật; cập nhật báo cáo chi phí, §8 và slide | Chỉ có API key Gemini; dùng tỷ lệ đạt `run-5` (cùng model), không thể dùng `run-2` là `glm-5.2` theo đúng điều kiện lượt 2 cùng model của rubric R6. Sai khác được ghi rõ tại `cost/cost-estimate.md` và §8; không sửa kết quả chạy cũ. |

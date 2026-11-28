@@ -42,6 +42,9 @@ def cost_rows():
 
     Trả về danh sách lượt (mỗi lượt: tên file · cột · dòng · model đo · tỉ lệ đạt),
     sắp theo số lượt (không so sánh chuỗi: 10 < 2).
+
+    Mỗi model chỉ giữ **lượt mới nhất** làm bảng chính; lượt còn lại (cùng model) là
+    **lượt lặp** → dùng làm bằng chứng độ ổn định của phép đo, không phải model mới.
     """
     files = [f for f in glob.glob(os.path.join(ROOT, "cost", "simulate-*-summary.md"))
              if "try" not in os.path.basename(f)]
@@ -72,9 +75,53 @@ def cost_rows():
         m3 = re.search(r"^Tỉ lệ đạt dùng để tính: (.+)$", txt, re.M)
         if m3:
             rate = m3.group(1)
+        m4 = re.search(r"^# Tóm tắt mô phỏng (\S+)", txt, re.M)
         runs.append({"file": os.path.basename(path), "cols": cols, "body": body,
-                     "model": model, "rate": rate})
+                     "model": model, "rate": rate, "run_id": m4.group(1) if m4 else "",
+                     "num": num(path)})
+    # lượt mới nhất theo model = bảng chính; lượt còn lại = lượt lặp
+    newest = {}
+    for r in runs:
+        key = r["model"] or r["file"]
+        if key not in newest or r["num"] > newest[key]["num"]:
+            newest[key] = r
+    for r in runs:
+        r["repeat"] = newest.get(r["model"] or r["file"]) is not r
     return runs
+
+
+def sim_csv_for(run_id):
+    """Đọc CSV mô phỏng theo run ID (không đoán theo tên file)."""
+    import csv
+    if not run_id:
+        return []
+    for path in glob.glob(os.path.join(ROOT, "cost", "simulate-*.csv")):
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        if rows and rows[0].get("run_id") == run_id:
+            return rows
+    return []
+
+
+def repeat_evidence(rep, prim):
+    """So lượt lặp với lượt chính cùng model → số liệu độ ổn định (tính từ CSV)."""
+    a, b = sim_csv_for(rep.get("run_id", "")), sim_csv_for(prim.get("run_id", ""))
+    if not a or not b:
+        return ""
+    ok_a = [r for r in a if not (r.get("error") or "").strip()]
+    ok_b = [r for r in b if not (r.get("error") or "").strip()]
+    if not ok_a or not ok_b:
+        return ""
+    base = {r["session"]: r["tokens_in"] for r in ok_b}
+    same = sum(1 for r in ok_a if base.get(r["session"]) == r["tokens_in"])
+    avg_in_a = sum(int(r["tokens_in"]) for r in ok_a) / len(ok_a)
+    avg_out_a = sum(int(r["tokens_out"]) for r in ok_a) / len(ok_a)
+    avg_in_b = sum(int(r["tokens_in"]) for r in ok_b) / len(ok_b)
+    avg_out_b = sum(int(r["tokens_out"]) for r in ok_b) / len(ok_b)
+    dev_in = (avg_in_a - avg_in_b) / avg_in_b * 100 if avg_in_b else 0.0
+    dev_out = (avg_out_a - avg_out_b) / avg_out_b * 100 if avg_out_b else 0.0
+    return (f"token vào khớp tuyệt đối <b>{same}/{len(ok_a)} phiên</b> · token vào lệch <b>{dev_in:+.1f}%</b> · "
+            f"token ra lệch <b>{dev_out:+.1f}%</b> so với lượt chính")
 
 
 def persona_users():
@@ -275,8 +322,11 @@ câu khó <b>không</b> bị đẩy lên mức “Cao” một cách máy móc �
       <tr><td>2</td><td class="mono sm">run-2@…041057</td><td>25/26</td><td>96,2%</td><td>✓</td></tr>
       <tr><td>3</td><td class="mono sm">run-3@…044628</td><td>16/26</td><td>61,5%</td><td>✗ lỗi kỹ thuật</td></tr>
       <tr class="hl"><td><b>4</b></td><td class="mono sm">{esc(run_id)}</td><td><b>{n_pass}/{n_total}</b></td><td><b>{pass_rate}</b></td><td>✓</td></tr>
+      <tr><td>5</td><td class="mono sm">run-5@…114755</td><td>26/26</td><td>100%</td><td>✓ · Gemini</td></tr>
+      <tr class="hl"><td><b>6</b></td><td class="mono sm">run-6@…145155</td><td><b>26/26</b></td><td><b>100%</b></td><td>✓ · lặp lại lượt 4</td></tr>
     </tbody></table>
     <div class="kpi"><span class="n">{n_pass}/{n_total}</span><span class="l">lượt chính thức · <b>0 lỗi kỹ thuật</b><br>metric <code>dan_so_dung</code> 20/20</span></div>
+    <div class="note"><b>Độ lặp lại (lượt 4 vs lượt 6, cùng cấu hình cuối):</b> <b>26/26 câu cùng mức rủi ro</b> và <b>26/26 câu cùng kết quả chấm</b>, 0 lỗi cả hai lượt → phần xếp mức rủi ro <b>tất định</b> trên bộ 26 câu (<code>eval/report.md</code> §3c).</div>
   </div>
 </div>
 <h3>3 nhóm lỗi lượt 2 → đã sửa (không đổi chuẩn “đạt”, không đổi 7 cờ)</h3>
@@ -292,25 +342,53 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
 """
 
     # ---------------------------------------------------------------- trang 6
+    # Slide chỉ hiện 5 cột chính (bảng đầy đủ 8 cột nằm ở `cost/cost-estimate.md`) → trang không tràn.
+    KEEP_COLS = ("Model (giá)", "Chi phí / phiên", "Chi phí / task thành công",
+                 "Chi phí / tháng — cơ sở", "Chi phí / người / tháng")
     if cost_runs:
         blocks = []
         files_txt = []
+        prim_by_model = {}
         for run in cost_runs:
+            if not run["repeat"]:
+                prim_by_model.setdefault(run["model"] or run["file"], run)
+        for run in cost_runs:
+            if run.get("repeat"):
+                continue          # lượt lặp → ghi ở khối bằng chứng độ ổn định, không lặp bảng
             if not run["cols"] or not run["body"]:
                 continue
-            head_cells = "".join(f"<th>{esc(c)}</th>" for c in run["cols"])
+            keep_idx = [i for i, c in enumerate(run["cols"])
+                        if any(c.startswith(k) or k.startswith(c) for k in KEEP_COLS)]
+            head_cells = "".join(f"<th>{esc(run['cols'][i])}</th>" for i in keep_idx)
             body_rows = ""
             for r in run["body"]:
                 cells = ""
-                for i, c in enumerate(r):
+                for i in keep_idx:
+                    c = r[i] if i < len(r) else ""
                     cells += f"<td><b>{esc(c)}</b></td>" if i == 0 else f"<td>{esc(c)}</td>"
                 body_rows += f"<tr>{cells}</tr>"
             blocks.append(
                 f"<p class='runhead'><b>{esc(run['file'])}</b> · đo trên <code>{esc(run['model'])}</code> · {esc(run['rate'])}</p>"
                 f"<table class=\"tbl compact\"><thead><tr>{head_cells}</tr></thead><tbody>{body_rows}</tbody></table>")
             files_txt.append(run["file"])
+        # lượt lặp: ghi bằng chứng độ ổn định (tính từ CSV), không lặp lại bảng
+        rep_lines = []
+        for run in cost_runs:
+            if not run.get("repeat"):
+                continue
+            prim = prim_by_model.get(run["model"] or run["file"])
+            ev = repeat_evidence(run, prim) if prim else ""
+            rep_lines.append(
+                f"<li><b>{esc(run['file'])}</b> — <b>lượt lặp</b> của <code>{esc(prim['file'] if prim else '')}</code> "
+                f"(cùng seed 42, cùng persona, cùng model <code>{esc(run['model'])}</code>) → bằng chứng độ ổn định của phép đo, "
+                f"<b>không phải</b> model mới. {ev}</li>" if ev else
+                f"<li><b>{esc(run['file'])}</b> — lượt lặp của <code>{esc(prim['file'] if prim else '')}</code> (cùng model).</li>")
         cost_table = ("".join(blocks) if blocks else
                       "<p class='mut'>Chưa có bảng mô phỏng — chạy <code>python run.py simulate</code> (50 phiên, seed 42) để sinh <code>cost/simulate-N-summary.md</code>.</p>")
+        if rep_lines:
+            cost_table += ("<div class='note'><b>Lượt lặp (độ ổn định của phép đo chi phí):</b><ul>"
+                           + "".join(rep_lines) + "</ul></div>")
+            files_txt += [r["file"] for r in cost_runs if r.get("repeat")]
         cost_note = ("<p class='foot'>Nguồn: " + " · ".join("<code>%s</code>" % esc(f) for f in files_txt) +
                      " (sinh tự động bởi <code>python run.py simulate</code>) · <code>cost/personas.yaml</code> · <code>cost/cost-estimate.md</code>.</p>") if files_txt else ""
     else:
@@ -328,7 +406,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
   50 phiên, seed 42.</div></div>
   <div><div class="note"><b>Giá dùng để tính</b> (nguồn <code>de-bai/further-reading/model-prices.md</code>, xem 25/11/2026):
   <code>gemini-3.1-flash-lite</code> 0,25/1,50 $ · <code>gemini-3.5-flash-lite</code> 0,30/2,50 $ · <code>gemini-4-hydrogen</code> 1,50/7,50 $ mỗi 1M token.
-  Hai lượt mô phỏng: <code>simulate-2</code> đo trên GLM-5.2 (tỉ lệ đạt lượt <b>2</b> = 25/26 theo rubric R6) · <code>simulate-3</code> đo trên Gemini 3.5 Flash-Lite (tỉ lệ đạt lượt 5 = 26/26, cùng model — R6 yêu cầu lượt 2 cùng model nên đây là sai khác đã công khai trong báo cáo).</div></div>
+  Hai lượt mô phỏng chính: <code>simulate-2</code> đo trên GLM-5.2 (tỉ lệ đạt lượt <b>2</b> = 25/26 theo rubric R6) · <code>simulate-3</code> đo trên Gemini 3.5 Flash-Lite (tỉ lệ đạt lượt 5 = 26/26, cùng model — R6 yêu cầu lượt 2 cùng model nên đây là sai khác đã công khai trong báo cáo) · thêm <code>simulate-1</code> = lượt lặp của <code>simulate-3</code> để đo độ ổn định.</div></div>
 </div>
 {cost_note}
 """
@@ -352,7 +430,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
       <li><b>17/26 câu thử còn là số liệu giả định</b> → 100% là trên bộ do nhóm tự đặt</li>
       <li>Cờ “tin xấu” <b>chưa có mức độ</b> → dễ over-alert (người dùng mù cảnh báo)</li>
       <li>Chưa có <b>người dùng thử</b> ngoài nhóm (bonus <code>validation/log.md</code> còn trống)</li>
-      <li>Chưa có <b>người thứ hai chấm 5 output</b> → mức độ khớp giữa các cách hiểu “đúng” chưa biết</li>
+      <li>Độ lặp lại mới đo trên <b>1 model</b> (glm-5.2) và trên bộ câu <b>nội bộ</b> → chưa biết độ ổn định khi đổi model / bộ câu</li>
     </ul>
     <h3>STOP nếu</h3>
     <ul><li>Người dùng thử không chịu nhập kế hoạch lệnh trước khi đặt, hoặc tỉ lệ đạt rơi dưới 70% ở lượt có dữ liệu thật.</li></ul>
@@ -369,15 +447,15 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
 <tbody>
 <tr><td>1</td><td><b>Lấy tin tức thật và chấm độ tin xấu</b> (tin nhẹ / nặng) để cờ 7 có mức độ</td><td>Hiện mọi tin “tạm dừng nạp rút” ra cùng một lý do → over-alert / under-alert (`eval/report.md` §4)</td><td>Bổ sung API tin công khai + câu thử phân loại tin; đo lại tỉ lệ đạt</td></tr>
 <tr><td>2</td><td><b>Thu thêm câu từ người dùng ngoài nhóm</b> để bộ 26 câu không còn phần lớn số liệu tự đặt</td><td>17/26 câu là <code>tu_viet</code>; điểm 100% đo trên dữ liệu do nhóm tự đặt</td><td>Thu ≥10 câu thật, ghi nguồn <code>nguoi_dung</code>, chạy lượt mới và so</td></tr>
-<tr><td>3</td><td><b>Chạy 2 lượt nữa để đo độ ổn định</b> (cùng bộ câu, cùng cấu hình sau khi sửa timeout)</td><td>Có 2 lượt hợp lệ trên bộ 26 câu (lượt 2: 25/26 · lượt 4: 26/26) nhưng chỉ 1 lượt ở cấu hình cuối → chưa đo được độ lặp lại của cùng một cấu hình</td><td>3 lượt cùng cấu hình → báo trung bình + độ lệch, ghi run ID mới</td></tr>
+<tr><td>3</td><td><b>Chạy lượt lặp ở model thứ hai</b> để biết độ ổn định có giữ khi đổi model không</td><td>Độ lặp lại mới đo trên <b>glm-5.2</b> (lượt 4 vs lượt 6: 26/26 câu cùng mức rủi ro); lượt Gemini (lượt 5) mới chỉ có 1 lượt</td><td>Chạy thêm 1 lượt Gemini cùng cấu hình lượt 5 → so mức rủi ro từng câu</td></tr>
 <tr><td>4</td><td><b>Phiên người dùng thử</b> (bonus)</td><td><code>validation/log.md</code> còn trống — chưa biết hành vi thật khi dùng</td><td>2–3 người ngoài nhóm, 10 phút/người, ghi vai + trích nguyên văn</td></tr>
 </tbody></table>
 <div class="cols">
   <div><div class="note"><b>Phần đã làm được và cần giữ:</b> 7 cờ + mức có sàn dưới · lý do dẫn số · 2 kịch bản tấn công bị chặn ·
-  lượt {PASS}/{TOTAL} ở bộ 26 câu · 2 script đào data chạy lại được.</div></div>
-  <div><div class="note"><b>Phần chưa làm được (ghi rõ, không giấu):</b> người thứ hai chấm 5 output (cần người thật) ·
-  người dùng thử ngoài nhóm (bonus) ·
-  tin xấu tự động (chưa có nguồn ổn định không cần API key).</div></div>
+  lượt {PASS}/{TOTAL} ở bộ 26 câu · <b>người thứ hai chấm độc lập 5/5 câu</b> · <b>độ lặp lại đo được</b> (lượt 4 vs lượt 6: 26/26 câu cùng mức) · 2 script đào data chạy lại được.</div></div>
+  <div><div class="note"><b>Phần chưa làm được (ghi rõ, không giấu):</b> người dùng thử ngoài nhóm (bonus) ·
+  tin xấu tự động (chưa có nguồn ổn định không cần API key) ·
+  độ lặp lại ở model thứ hai (mới có 1 lượt Gemini).</div></div>
 </div>
 <p class="foot">Nguồn: `eval/report.md` §4 · `validation/log.md` · `spec.md` §10.</p>
 """
