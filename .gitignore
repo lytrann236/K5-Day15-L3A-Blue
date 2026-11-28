@@ -41,3 +41,6 @@ data-btc/
 .agentsroom/fork-context-*.txt
 .agentsroom/transfer-context-*.txt
 .agentsroom/handoff-context-*.txt
+# Trạng thái nội bộ của coding agent + file tạm của nhóm: không nộp
+.opencode/
+TEMP/

@@ -1,4 +1,4 @@
-# AI SPEC — Kiểm tra rủi ro lệnh crypto trước khi vào · Nhóm Blue · Phòng [XXX] · Zone [X]
+# AI SPEC — Kiểm tra rủi ro lệnh crypto trước khi vào · Nhóm Blue · Lớp L3A · Phòng H209/H210 · Zone do BTC phân
 
 > Mốc nộp: §7 chốt chuẩn "đạt" tại **CP2 19:30 Thứ Sáu 27/11** · §0–§7 nộp **CP3 10:00 Thứ Bảy 28/11** · đủ §0–§10 **CP4 14:30 Thứ Bảy 28/11** · §10 changelog ghi tiếp đến **23:59 Thứ Bảy 28/11**.
 
