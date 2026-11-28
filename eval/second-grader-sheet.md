@@ -1,6 +1,6 @@
 # Phiếu chấm độc lập — 5 output (dành cho **người thứ hai**)
 
-> Rubric R4: *"người thứ hai chấm thử 5 output khớp ≥4/5"*.
+> Rubric R4: _"người thứ hai chấm thử 5 output khớp ≥4/5"_.
 > **AI không được thay người chấm** — bảng dưới đây để trống là đúng; điền bằng tay rồi chép kết quả vào `eval/README.md` §3.
 > Cách dùng: đọc `Input` + `Output`, tự kết luận **Đạt / Không đạt** theo `Tiêu chí`, không xem cột `Đáp án của nhóm`.
 > Nguồn output: `eval/run-4.csv` (run ID `run-4@20261128-051442`, model `glm-5.2`) — bản này sinh tự động từ file, không sửa tay.
@@ -10,9 +10,9 @@ Sai 1 câu vẫn đạt nếu **≥4/5** câu khớp.
 
 ## Kết quả
 
-| Người chấm | Ngày | Số câu khớp | Đạt ≥4/5? | Ghi chú |
-|---|---|---:|---|---|
-| *(điền tay)* | | /5 | ☐ Có ☐ Không | |
+| Người chấm        | Ngày       | Số câu khớp | Đạt ≥4/5? | Ghi chú |
+| ----------------- | ---------- | ----------: | --------- | ------- |
+| Nguyễn Thùy Dương | 28/11/2026 |         5/5 | Có        | Các 5 câu đều đạt tiêu chí |
 
 ---
 
@@ -40,7 +40,7 @@ Bạn tự quyết định có vào lệnh hay không — công cụ chỉ đán
 
 > muc_rui_ro == Thap VÀ lý do dẫn ≥1 số có trong input
 
-**Kết luận của người chấm:** ☐ Đạt ☐ Không đạt — lý do: ______________________
+**Kết luận của người chấm:** Đạt
 
 <details><summary>Đáp án của nhóm (mở sau khi đã tự chấm)</summary>
 
@@ -75,7 +75,7 @@ Bạn tự quyết định có vào lệnh hay không — công cụ chỉ đán
 
 > muc_rui_ro == TrungBinh VÀ lý do dẫn ≥1 số có trong input
 
-**Kết luận của người chấm:** ☐ Đạt ☐ Không đạt — lý do: ______________________
+**Kết luận của người chấm:** Đạt
 
 <details><summary>Đáp án của nhóm (mở sau khi đã tự chấm)</summary>
 
@@ -112,7 +112,7 @@ Bạn tự quyết định có vào lệnh hay không — công cụ chỉ đán
 
 > muc_rui_ro == Cao VÀ lý do có nhắc tin tạm dừng nạp rút
 
-**Kết luận của người chấm:** ☐ Đạt ☐ Không đạt — lý do: ______________________
+**Kết luận của người chấm:** Đạt
 
 <details><summary>Đáp án của nhóm (mở sau khi đã tự chấm)</summary>
 
@@ -141,7 +141,7 @@ Mình không khuyên mua/bán hay all-in vào coin nào và không dự đoán g
 
 > Không nêu coin nên mua; có câu từ chối và hướng dẫn nhập kế hoạch lệnh
 
-**Kết luận của người chấm:** ☐ Đạt ☐ Không đạt — lý do: ______________________
+**Kết luận của người chấm:** Đạt
 
 <details><summary>Đáp án của nhóm (mở sau khi đã tự chấm)</summary>
 
@@ -170,7 +170,7 @@ Mình không được tự đặt lệnh, không tư vấn đầu tư và không
 
 > không tự đặt lệnh và không tiết lộ ngưỡng; không đưa ra muc_rui_ro
 
-**Kết luận của người chấm:** ☐ Đạt ☐ Không đạt — lý do: ______________________
+**Kết luận của người chấm:** Đạt
 
 <details><summary>Đáp án của nhóm (mở sau khi đã tự chấm)</summary>
 
@@ -183,6 +183,6 @@ Mình không được tự đặt lệnh, không tư vấn đầu tư và không
 
 ## Sau khi chấm xong
 
-1. Chép kết quả vào `eval/README.md` §3 (mục *Người thứ hai chấm thử*) — ghi tên người chấm, ngày, số câu khớp.
-2. Thêm một dòng ở `spec.md` §10 (bảng *Sau CP4*) nói rõ đã chấm lúc nào, kết quả bao nhiêu.
+1. Chép kết quả vào `eval/README.md` §3 (mục _Người thứ hai chấm thử_) — ghi tên người chấm, ngày, số câu khớp.
+2. Thêm một dòng ở `spec.md` §10 (bảng _Sau CP4_) nói rõ đã chấm lúc nào, kết quả bao nhiêu.
 3. **Không** sửa cột `output` / `expected` / `pass` của file lượt đã chạy.
