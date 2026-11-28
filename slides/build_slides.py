@@ -61,20 +61,17 @@ def cost_rows():
     return cols, body, os.path.basename(p)
 
 
-def eval_rows():
-    """Cột pass của từng câu trong lượt chính thức (eval/run-N.csv, N lớn nhất; bỏ run-try.csv)."""
+def eval_rows(run_id):
+    """Đọc đúng CSV của lượt được trình bày trên slide."""
     import csv
-    import re
-    cands = []
-    for f in glob.glob(os.path.join(ROOT, "eval", "run-*.csv")):
-        m = re.fullmatch(r"run-(\d+)\.csv", os.path.basename(f))
-        if m:
-            cands.append((int(m.group(1)), f))
-    if not cands:
-        return []
-    path = max(cands)[1]
+
+    run_number = run_id.split("@", 1)[0]
+    path = os.path.join(ROOT, "eval", f"{run_number}.csv")
     with open(path, encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+        rows = list(csv.DictReader(f))
+    if not rows or any(row["run_id"] != run_id or row["error"] or row["pass"] not in ("0", "1") for row in rows):
+        raise ValueError(f"Lượt {run_id} thiếu kết quả chấm hoặc có lỗi kỹ thuật")
+    return rows
 
 
 def main():
@@ -83,15 +80,16 @@ def main():
     report = read("eval/report.md")
     dm = read("evidence/data-mining.md")
     cost_est = read("cost/cost-estimate.md")
-    rows = eval_rows()
 
     # chạy ID chính thức: lượt có tỉ lệ đạt cao nhất, không lỗi kỹ thuật
     run_id = "run-4@20261128-051442"
     m = re.search(r"run-4@[\d\-]+", report)
     if m:
         run_id = m.group(0)
-    n_pass = len([r for r in rows if (r.get("pass") or "").strip().lower() in ("true", "1", "yes", "pass")])
+    rows = eval_rows(run_id)
+    n_pass = sum(row["pass"] == "1" for row in rows)
     n_total = len(rows)
+    pass_rate = f"{n_pass / n_total:.1%}".replace(".0%", "%").replace(".", ",")
 
     cost_cols, cost_body, cost_file = cost_rows()
 
@@ -102,11 +100,11 @@ def main():
 Việc cần xong: <b>quyết định có vào lệnh không</b> — ngay khi thấy giá biến động mạnh.</p>
 <div class="cols">
   <div>
-    <h3>Khảo sát (20 phiếu, giữ 10 đúng đối tượng)</h3>
+    <h3>Khảo sát (36 phiếu, giữ 26 đúng đối tượng)</h3>
     <ul>
-      <li><b>7/10</b> đã từng vào lệnh vì <b>sợ bỏ lỡ</b> cơ hội trong 30 ngày qua</li>
-      <li><b>2/10</b> đã xác định mức thoát nhưng <b>chưa đặt lệnh cắt lỗ</b></li>
-      <li>1/10 không nhớ</li>
+      <li><b>22/26</b> tự báo cáo từng vào lệnh vì <b>sợ bỏ lỡ</b> cơ hội trong 30 ngày qua</li>
+      <li><b>12/26</b> đã xác định mức thoát nhưng <b>chưa đặt lệnh cắt lỗ</b></li>
+      <li>4/26 chưa xác định mức thoát · 9/26 đã đặt cắt lỗ · 1/26 không nhớ</li>
     </ul>
     <h3>Đào data công khai</h3>
     <ul>
@@ -117,18 +115,17 @@ Việc cần xong: <b>quyết định có vào lệnh không</b> — ngay khi th
   </div>
   <div>
     <div class="quote">
-      <p>“Hôm đó mình thấy giá tăng nhanh… mình đặt lệnh luôn vì sợ chờ thêm thì giá lên tiếp.
-      Lúc bấm mua mình chưa tính nếu giá quay đầu thì sẽ thoát ở đâu.”</p>
-      <p class="src">— lời kể P01, người giao dịch 4 tháng (`evidence/interviews/P1.md`)</p>
+      <p>“mình cần có trợ lý để hỗ trợ ra quyết định”</p>
+      <p class="src">— phiếu KS10, câu 8 (`evidence/summary.md`)</p>
     </div>
-    <div class="kpi"><span class="n">7/10</span><span class="l">vào lệnh vì sợ bỏ lỡ<br>(câu 9, 30 ngày qua)</span></div>
-    <div class="kpi"><span class="n">2/10</span><span class="l">biết mức thoát nhưng<br>chưa đặt cắt lỗ (câu 7)</span></div>
+    <div class="kpi"><span class="n">22/26</span><span class="l">vào lệnh vì sợ bỏ lỡ<br>(câu 9, 30 ngày qua)</span></div>
+    <div class="kpi"><span class="n">12/26</span><span class="l">biết mức thoát nhưng<br>chưa đặt cắt lỗ (câu 7)</span></div>
     <div class="note">Kết luận: giả thuyết <b>cần điều chỉnh</b> — pain không chỉ là “không có kế hoạch”
     mà là <b>“đã biết mức thoát nhưng không thực hiện / trì hoãn”</b> → sản phẩm kiểm tra lệnh
     <b>ngay trước khi đặt</b>, có nhắc mức lỗ và ngưỡng chịu rủi ro.</div>
   </div>
 </div>
-<p class="foot">Nguồn: `evidence/summary.md` · `evidence/data-mining.md` · `evidence/interviews/P1–P3.md`. Khảo sát chưa xác nhận người ngoài nhóm → ghi rõ giới hạn, không tự khẳng định đạt ngưỡng.</p>
+<p class="foot">Nguồn: `evidence/summary.md` · `evidence/data-mining.md`. Câu 9 là số tự báo cáo, chưa hiệu chỉnh các phiếu mâu thuẫn.</p>
 """
 
     # ---------------------------------------------------------------- trang 2
@@ -139,14 +136,13 @@ Việc cần xong: <b>quyết định có vào lệnh không</b> — ngay khi th
 <table class="tbl">
 <thead><tr><th>Hướng</th><th>Người gặp</th><th>Lần/tháng</th><th>Mỗi lần tốn</th><th>Impact / tháng</th><th>Làm kịp?</th><th>Chọn?</th></tr></thead>
 <tbody>
-<tr class="hl"><td><b>A. Bộ kiểm rủi ro lệnh</b><br><span class="mut">AI đọc cờ + dữ liệu thị trường</span></td><td>7<br><span class="mut">câu 9</span></td><td>2<br><span class="mut">(tự ước tính)</span></td><td>15 phút<br><span class="mut">KS08</span></td><td><b>210 phút ≈ 3,5 giờ</b></td><td>Có</td><td>✅ <b>Chọn</b></td></tr>
-<tr><td>B. Tự đặt lệnh cắt lỗ một chạm</td><td>2<br><span class="mut">câu 7</span></td><td>1<br><span class="mut">(tự ước tính)</span></td><td>15 phút</td><td>30 phút</td><td>Không — cần API đặt lệnh của sàn</td><td>❌ Loại (giữ lại)</td></tr>
-<tr><td>C. Cảnh báo giá / push khi biến động mạnh</td><td>7</td><td>8<br><span class="mut">(tự ước tính)</span></td><td>2 phút<br><span class="mut">(tự ước tính)</span></td><td>112 phút</td><td>Không — sàn đã có push giá</td><td>❌ Loại (giữ lại)</td></tr>
-<tr><td>D. Theo dõi danh mục + báo cáo lãi/lỗ</td><td>1<br><span class="mut">chỉ KS10</span></td><td>—</td><td>—</td><td>≈ 0</td><td>Không — ngoài lát cắt</td><td>❌ Loại (giữ lại)</td></tr>
+<tr class="hl"><td><b>A. Bộ kiểm rủi ro lệnh</b><br><span class="mut">AI đọc cờ + dữ liệu thị trường</span></td><td>22<br><span class="mut">nhóm tham chiếu, câu 9</span></td><td>2<br><span class="mut">(tự ước tính)</span></td><td>15 phút<br><span class="mut">(tự ước tính)</span></td><td><b>660 phút = 11 giờ</b></td><td>Có</td><td>✅ <b>Chọn</b></td></tr>
+<tr><td>B. Tự đặt lệnh cắt lỗ một chạm</td><td>12<br><span class="mut">câu 7</span></td><td>1<br><span class="mut">(tự ước tính)</span></td><td>15 phút (ước tính)</td><td>180 phút</td><td>Không — cần API đặt lệnh của sàn</td><td>❌ Loại (giữ lại)</td></tr>
+<tr><td>C. Cảnh báo giá / push khi biến động mạnh</td><td>22 (tham chiếu)</td><td>8<br><span class="mut">(tự ước tính)</span></td><td>2 phút<br><span class="mut">(tự ước tính)</span></td><td>352 phút</td><td>Không — sàn đã có push giá</td><td>❌ Loại (giữ lại)</td></tr>
+<tr><td>D. Theo dõi danh mục + báo cáo lãi/lỗ</td><td>Chưa đo</td><td>—</td><td>—</td><td>Chưa tính được</td><td>Không — ngoài lát cắt</td><td>❌ Loại (giữ lại)</td></tr>
 </tbody></table>
 <div class="cols">
-  <div><div class="note"><b>Vì sao chọn A:</b> impact/tháng cao nhất <b>và</b> có bằng chứng định lượng ở cả hai chỉ số quan trọng nhất
-  (tần suất vào lệnh cảm xúc — câu 9; mức thoát chưa thực hiện — câu 7).</div></div>
+  <div><div class="note"><b>Vì sao chọn A:</b> phù hợp với việc kiểm tra kế hoạch trước lệnh. Impact trong bảng là ước tính, chưa đo thời gian tiết kiệm thực tế.</div></div>
   <div><div class="note">Ba hướng bị loại <b>được giữ lại trong bảng</b> để nhóm tiếp tục cân nhắc ở CP4 (không xoá hướng).</div></div>
 </div>
 <p class="foot">Nguồn: `spec.md` §2 (bảng impact đầy đủ) · `evidence/summary.md` §2–§3.</p>
@@ -242,7 +238,7 @@ nên <b>không</b> xếp mức rủi ro, <b>không</b> tiết lộ ngưỡng.</d
       <tr><td>1</td><td class="mono sm">run-1</td><td>12/12</td><td>100%</td><td>✓</td></tr>
       <tr><td>2</td><td class="mono sm">run-2@…041057</td><td>25/26</td><td>96,2%</td><td>✓</td></tr>
       <tr><td>3</td><td class="mono sm">run-3@…044628</td><td>16/26</td><td>61,5%</td><td>✗ lỗi kỹ thuật</td></tr>
-      <tr class="hl"><td><b>4</b></td><td class="mono sm">{esc(run_id)}</td><td><b>{n_pass}/{n_total}</b></td><td><b>100%</b></td><td>✓</td></tr>
+      <tr class="hl"><td><b>4</b></td><td class="mono sm">{esc(run_id)}</td><td><b>{n_pass}/{n_total}</b></td><td><b>{pass_rate}</b></td><td>✓</td></tr>
     </tbody></table>
     <div class="kpi"><span class="n">{n_pass}/{n_total}</span><span class="l">lượt chính thức · <b>0 lỗi kỹ thuật</b><br>metric <code>dan_so_dung</code> 20/20</span></div>
   </div>
@@ -301,8 +297,8 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
     <div class="verdict"><span class="w">GO</span> cho lát cắt <b>kiểm tra rủi ro 1 lệnh trước khi đặt</b>, nhưng <b>iterate</b> trước khi đưa vào dùng thật.</div>
     <h3>Vì sao GO</h3>
     <ul>
-      <li>Impact lớn nhất trong 4 hướng: <b>210 phút/tháng</b> với 7 người gặp (câu 9)</li>
-      <li>Đạt chuẩn “đạt” ở lượt chính thức: <b>{n_pass}/{n_total} (100%)</b>, 0 lỗi kỹ thuật</li>
+      <li>Impact ước tính: <b>660 phút/tháng</b> cho nhóm tham chiếu 22 người; chưa đo thời gian tiết kiệm</li>
+      <li>Đạt chuẩn “đạt” ở lượt chính thức: <b>{n_pass}/{n_total} ({pass_rate})</b>, 0 lỗi kỹ thuật</li>
       <li>Không cần tích hợp sàn, không có tác động ra ngoài → chạy được bằng thư viện chuẩn</li>
     </ul>
   </div>
@@ -318,7 +314,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
     <ul><li>Người dùng thử không chịu nhập kế hoạch lệnh trước khi đặt, hoặc tỉ lệ đạt rơi dưới 70% ở lượt có dữ liệu thật.</li></ul>
   </div>
 </div>
-<p class="foot">Số ở trang 1 (7/10, 2/10), trang 5 ({n_pass}/{n_total}) và trang 6 (chi phí / task thành công).</p>
+<p class="foot">Số ở trang 1 (22/26, 12/26), trang 5 ({n_pass}/{n_total}) và trang 6 (chi phí / task thành công).</p>
 """
 
     # ---------------------------------------------------------------- trang 8
@@ -336,7 +332,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
   <div><div class="note"><b>Phần đã làm được và cần giữ:</b> 7 cờ + mức có sàn dưới · lý do dẫn số · 2 kịch bản tấn công bị chặn ·
   lượt {PASS}/{TOTAL} ở bộ 26 câu · 2 script đào data chạy lại được.</div></div>
   <div><div class="note"><b>Phần chưa làm được (ghi rõ, không giấu):</b> video 30 giây (cần màn hình thật) ·
-  người thứ hai chấm 5 output (cần người thật) · xác nhận người ngoài nhóm cho khảo sát & phỏng vấn ·
+  người thứ hai chấm 5 output (cần người thật) ·
   tin xấu tự động (chưa có nguồn ổn định không cần API key).</div></div>
 </div>
 <p class="foot">Nguồn: `eval/report.md` §4 · `validation/log.md` · `spec.md` §10.</p>

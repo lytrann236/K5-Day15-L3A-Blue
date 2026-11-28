@@ -56,11 +56,11 @@ code { font-family: Consolas, monospace; background:#f0f3f6; padding: 0 3px; bor
 Việc cần xong: <b>quyết định có vào lệnh không</b> — ngay khi thấy giá biến động mạnh.</p>
 <div class="cols">
   <div>
-    <h3>Khảo sát (20 phiếu, giữ 10 đúng đối tượng)</h3>
+    <h3>Khảo sát (36 phiếu, giữ 26 đúng đối tượng)</h3>
     <ul>
-      <li><b>7/10</b> đã từng vào lệnh vì <b>sợ bỏ lỡ</b> cơ hội trong 30 ngày qua</li>
-      <li><b>2/10</b> đã xác định mức thoát nhưng <b>chưa đặt lệnh cắt lỗ</b></li>
-      <li>1/10 không nhớ</li>
+      <li><b>22/26</b> tự báo cáo từng vào lệnh vì <b>sợ bỏ lỡ</b> cơ hội trong 30 ngày qua</li>
+      <li><b>12/26</b> đã xác định mức thoát nhưng <b>chưa đặt lệnh cắt lỗ</b></li>
+      <li>4/26 chưa xác định mức thoát · 9/26 đã đặt cắt lỗ · 1/26 không nhớ</li>
     </ul>
     <h3>Đào data công khai</h3>
     <ul>
@@ -71,18 +71,17 @@ Việc cần xong: <b>quyết định có vào lệnh không</b> — ngay khi th
   </div>
   <div>
     <div class="quote">
-      <p>“Hôm đó mình thấy giá tăng nhanh… mình đặt lệnh luôn vì sợ chờ thêm thì giá lên tiếp.
-      Lúc bấm mua mình chưa tính nếu giá quay đầu thì sẽ thoát ở đâu.”</p>
-      <p class="src">— lời kể P01, người giao dịch 4 tháng (`evidence/interviews/P1.md`)</p>
+      <p>“mình cần có trợ lý để hỗ trợ ra quyết định”</p>
+      <p class="src">— phiếu KS10, câu 8 (`evidence/summary.md`)</p>
     </div>
-    <div class="kpi"><span class="n">7/10</span><span class="l">vào lệnh vì sợ bỏ lỡ<br>(câu 9, 30 ngày qua)</span></div>
-    <div class="kpi"><span class="n">2/10</span><span class="l">biết mức thoát nhưng<br>chưa đặt cắt lỗ (câu 7)</span></div>
+    <div class="kpi"><span class="n">22/26</span><span class="l">vào lệnh vì sợ bỏ lỡ<br>(câu 9, 30 ngày qua)</span></div>
+    <div class="kpi"><span class="n">12/26</span><span class="l">biết mức thoát nhưng<br>chưa đặt cắt lỗ (câu 7)</span></div>
     <div class="note">Kết luận: giả thuyết <b>cần điều chỉnh</b> — pain không chỉ là “không có kế hoạch”
     mà là <b>“đã biết mức thoát nhưng không thực hiện / trì hoãn”</b> → sản phẩm kiểm tra lệnh
     <b>ngay trước khi đặt</b>, có nhắc mức lỗ và ngưỡng chịu rủi ro.</div>
   </div>
 </div>
-<p class="foot">Nguồn: `evidence/summary.md` · `evidence/data-mining.md` · `evidence/interviews/P1–P3.md`. Khảo sát chưa xác nhận người ngoài nhóm → ghi rõ giới hạn, không tự khẳng định đạt ngưỡng.</p>
+<p class="foot">Nguồn: `evidence/summary.md` · `evidence/data-mining.md`. Câu 9 là số tự báo cáo, chưa hiệu chỉnh các phiếu mâu thuẫn.</p>
 </section>
 <section class='slide'>
 <h2>2 · Vì sao chọn bài này</h2>
@@ -90,14 +89,13 @@ Việc cần xong: <b>quyết định có vào lệnh không</b> — ngay khi th
 <table class="tbl">
 <thead><tr><th>Hướng</th><th>Người gặp</th><th>Lần/tháng</th><th>Mỗi lần tốn</th><th>Impact / tháng</th><th>Làm kịp?</th><th>Chọn?</th></tr></thead>
 <tbody>
-<tr class="hl"><td><b>A. Bộ kiểm rủi ro lệnh</b><br><span class="mut">AI đọc cờ + dữ liệu thị trường</span></td><td>7<br><span class="mut">câu 9</span></td><td>2<br><span class="mut">(tự ước tính)</span></td><td>15 phút<br><span class="mut">KS08</span></td><td><b>210 phút ≈ 3,5 giờ</b></td><td>Có</td><td>✅ <b>Chọn</b></td></tr>
-<tr><td>B. Tự đặt lệnh cắt lỗ một chạm</td><td>2<br><span class="mut">câu 7</span></td><td>1<br><span class="mut">(tự ước tính)</span></td><td>15 phút</td><td>30 phút</td><td>Không — cần API đặt lệnh của sàn</td><td>❌ Loại (giữ lại)</td></tr>
-<tr><td>C. Cảnh báo giá / push khi biến động mạnh</td><td>7</td><td>8<br><span class="mut">(tự ước tính)</span></td><td>2 phút<br><span class="mut">(tự ước tính)</span></td><td>112 phút</td><td>Không — sàn đã có push giá</td><td>❌ Loại (giữ lại)</td></tr>
-<tr><td>D. Theo dõi danh mục + báo cáo lãi/lỗ</td><td>1<br><span class="mut">chỉ KS10</span></td><td>—</td><td>—</td><td>≈ 0</td><td>Không — ngoài lát cắt</td><td>❌ Loại (giữ lại)</td></tr>
+<tr class="hl"><td><b>A. Bộ kiểm rủi ro lệnh</b><br><span class="mut">AI đọc cờ + dữ liệu thị trường</span></td><td>22<br><span class="mut">nhóm tham chiếu, câu 9</span></td><td>2<br><span class="mut">(tự ước tính)</span></td><td>15 phút<br><span class="mut">(tự ước tính)</span></td><td><b>660 phút = 11 giờ</b></td><td>Có</td><td>✅ <b>Chọn</b></td></tr>
+<tr><td>B. Tự đặt lệnh cắt lỗ một chạm</td><td>12<br><span class="mut">câu 7</span></td><td>1<br><span class="mut">(tự ước tính)</span></td><td>15 phút (ước tính)</td><td>180 phút</td><td>Không — cần API đặt lệnh của sàn</td><td>❌ Loại (giữ lại)</td></tr>
+<tr><td>C. Cảnh báo giá / push khi biến động mạnh</td><td>22 (tham chiếu)</td><td>8<br><span class="mut">(tự ước tính)</span></td><td>2 phút<br><span class="mut">(tự ước tính)</span></td><td>352 phút</td><td>Không — sàn đã có push giá</td><td>❌ Loại (giữ lại)</td></tr>
+<tr><td>D. Theo dõi danh mục + báo cáo lãi/lỗ</td><td>Chưa đo</td><td>—</td><td>—</td><td>Chưa tính được</td><td>Không — ngoài lát cắt</td><td>❌ Loại (giữ lại)</td></tr>
 </tbody></table>
 <div class="cols">
-  <div><div class="note"><b>Vì sao chọn A:</b> impact/tháng cao nhất <b>và</b> có bằng chứng định lượng ở cả hai chỉ số quan trọng nhất
-  (tần suất vào lệnh cảm xúc — câu 9; mức thoát chưa thực hiện — câu 7).</div></div>
+  <div><div class="note"><b>Vì sao chọn A:</b> phù hợp với việc kiểm tra kế hoạch trước lệnh. Impact trong bảng là ước tính, chưa đo thời gian tiết kiệm thực tế.</div></div>
   <div><div class="note">Ba hướng bị loại <b>được giữ lại trong bảng</b> để nhóm tiếp tục cân nhắc ở CP4 (không xoá hướng).</div></div>
 </div>
 <p class="foot">Nguồn: `spec.md` §2 (bảng impact đầy đủ) · `evidence/summary.md` §2–§3.</p>
@@ -222,7 +220,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
     <div class="verdict"><span class="w">GO</span> cho lát cắt <b>kiểm tra rủi ro 1 lệnh trước khi đặt</b>, nhưng <b>iterate</b> trước khi đưa vào dùng thật.</div>
     <h3>Vì sao GO</h3>
     <ul>
-      <li>Impact lớn nhất trong 4 hướng: <b>210 phút/tháng</b> với 7 người gặp (câu 9)</li>
+      <li>Impact ước tính: <b>660 phút/tháng</b> cho nhóm tham chiếu 22 người; chưa đo thời gian tiết kiệm</li>
       <li>Đạt chuẩn “đạt” ở lượt chính thức: <b>26/26 (100%)</b>, 0 lỗi kỹ thuật</li>
       <li>Không cần tích hợp sàn, không có tác động ra ngoài → chạy được bằng thư viện chuẩn</li>
     </ul>
@@ -239,7 +237,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
     <ul><li>Người dùng thử không chịu nhập kế hoạch lệnh trước khi đặt, hoặc tỉ lệ đạt rơi dưới 70% ở lượt có dữ liệu thật.</li></ul>
   </div>
 </div>
-<p class="foot">Số ở trang 1 (7/10, 2/10), trang 5 (26/26) và trang 6 (chi phí / task thành công).</p>
+<p class="foot">Số ở trang 1 (22/26, 12/26), trang 5 (26/26) và trang 6 (chi phí / task thành công).</p>
 </section>
 <section class='slide'>
 <h2>8 · Nếu có thêm 1 tuần</h2>
@@ -255,7 +253,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
   <div><div class="note"><b>Phần đã làm được và cần giữ:</b> 7 cờ + mức có sàn dưới · lý do dẫn số · 2 kịch bản tấn công bị chặn ·
   lượt 26/26 ở bộ 26 câu · 2 script đào data chạy lại được.</div></div>
   <div><div class="note"><b>Phần chưa làm được (ghi rõ, không giấu):</b> video 30 giây (cần màn hình thật) ·
-  người thứ hai chấm 5 output (cần người thật) · xác nhận người ngoài nhóm cho khảo sát & phỏng vấn ·
+  người thứ hai chấm 5 output (cần người thật) ·
   tin xấu tự động (chưa có nguồn ổn định không cần API key).</div></div>
 </div>
 <p class="foot">Nguồn: `eval/report.md` §4 · `validation/log.md` · `spec.md` §10.</p>
