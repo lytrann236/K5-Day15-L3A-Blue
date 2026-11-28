@@ -11,6 +11,7 @@ Server chỉ nghe ở 127.0.0.1 (máy mình), không mở ra mạng ngoài. API 
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,16 +29,48 @@ PRESETS = [
 ]
 
 
+def _kill_tree(proc):
+    """Dừng CẢ cây tiến trình của `python run.py`.
+
+    `run.py` gọi tiếp `codebase/app.py` (tiến trình cháu). Nếu chỉ kill `run.py`
+    thì `app.py` vẫn giữ đầu ghi của pipe stdout → lệnh chờ đọc pipe treo vô hạn,
+    server không bao giờ trả lời. Vì vậy phải kill theo cả nhóm tiến trình.
+    """
+    if proc.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                       capture_output=True, text=True)
+    else:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            proc.kill()
+
+
 def run_agent(text: str) -> dict:
     """Gọi đúng bản chạy thử: đưa 1 dòng vào `python run.py`, lấy câu trả lời."""
     text = " ".join(text.split())  # 1 dòng, vì run.py đọc từng dòng
-    proc = subprocess.run([sys.executable, "run.py"], cwd=ROOT, input=text + "\n\n",
-                          capture_output=True, text=True, timeout=TIMEOUT,
-                          env=dict(os.environ, PYTHONIOENCODING="utf-8"))
-    out = proc.stdout
+    proc = subprocess.Popen([sys.executable, "run.py"], cwd=ROOT, stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            encoding="utf-8", errors="replace", bufsize=1,
+                            env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+                            start_new_session=(os.name != "nt"))
+    try:
+        out, err = proc.communicate(input=text + "\n\n", timeout=TIMEOUT)
+    except subprocess.TimeoutExpired:
+        _kill_tree(proc)
+        try:
+            out, err = proc.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            out, err = "", ""
+        raise
     lines = [l for l in out.splitlines() if not l.startswith("Bản chạy thử")]
-    body = "\n".join(lines).replace("> ", "", 1).strip()
-    body = re.sub(r"\n?>\s*$", "", body).strip()
+    # Bỏ dấu nhắc ">" của app.py: dòng đầu có "> " phía đầu, các dòng cuối chỉ là ">".
+    lines = [re.sub(r"^>\s?", "", l) if i == 0 else l for i, l in enumerate(lines)]
+    while lines and re.fullmatch(r"[>\s]*", lines[-1]):
+        lines.pop()
+    body = "\n".join(lines).strip()
     meta = ""
     m = re.search(r"\(model:[^)]*\)\s*$", body)
     if m:
