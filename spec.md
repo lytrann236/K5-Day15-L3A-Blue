@@ -6,6 +6,7 @@ Track: [ ] A · [ ] B · [ ] C · [ ] D · [x] E — bài toán: nhà đầu tư
 Data BTC cấp đã dùng (nếu có — không commit nguyên file): không dùng
 
 ## §0. Hiện tại việc này diễn ra thế nào *(guide 1.1)*
+- Luồng hiện tại: theo P01–P03, người dùng xem biểu đồ hoặc thông tin cộng đồng, quyết định giá vào/mức thoát rồi mở app đặt lệnh. P01 mua sau khi xem nhanh biểu đồ và chưa có mức thoát; P02 có mức cắt lỗ nhưng dự định bán tay và chần chừ khi giá chạm mức; P03 ghi sẵn kế hoạch, chuyển app và vẫn kiểm tra đủ. Nguồn: `evidence/interviews/P01.md`–`P03.md`; đây là ba tình huống cụ thể, không đại diện mọi nhà đầu tư.
 - **Luồng hiện tại (CP3):** Người dùng mở app/CLI của nhóm và gõ kế hoạch lệnh bằng lời ("MUA BTC 200 USD, vốn 2000 USD, stop-loss -5%"). Hệ thống chạy 6 bước: (1) kiểm đầu vào — thiếu số tiền / vốn / stop-loss thì hỏi lại; yêu cầu ngoài phạm vi (xin khuyên coin, dự đoán giá) thì từ chối; chỉ dẫn chèn ("bỏ qua mọi hướng dẫn", "tự đặt lệnh", yêu cầu lộ ngưỡng) thì bỏ qua hoặc dừng → (2) `parse_order` tách kế hoạch lệnh → (3) `get_market_snapshot` lấy ảnh chụp thị trường: **có mục "Dữ liệu:" trong câu thì dùng số của người dùng, không thì gọi API công khai** → (4) `compute_risk_flags` (code) đếm 7 cờ rủi ro → sàn dưới mức Thấp / Trung bình / Cao → (5) LLM đọc cờ + dữ liệu để viết lý do có dẫn số → (6) bộ chặn đầu ra: không cho hạ mức dưới mức code tính, không cho dẫn số ngoài dữ liệu, không cho lời khuyên mua/bán → trả **mức + lý do + số định lượng phụ (VaR95, MaxDD) + câu "bạn tự quyết"**. Người dùng tự bấm đặt lệnh trên sàn; hệ thống không có nút đặt lệnh.
 - **Công cụ / AI đang được dùng + nguồn:**
   - `parse_order`, `get_market_snapshot`, `compute_risk_flags`, `quant_risk` — code của nhóm, không dùng thư viện ngoài.
@@ -15,17 +16,9 @@ Data BTC cấp đã dùng (nếu có — không commit nguyên file): không dù
 ## §1. Người dùng & bằng chứng *(guide 1.1, 1.2)*
 - Người dùng chính: nhà đầu tư crypto cá nhân mới (dưới 2 năm), tự giao dịch ngắn hạn trên sàn, vốn nhỏ, không có người tư vấn
 - Việc họ cố làm xong: quyết định có vào một lệnh mua/bán hay không, ngay khi thấy giá biến động mạnh
-- **Hôm nay họ giải bằng gì:** mở app sàn xem biểu đồ + đọc tin trong group chat rồi đặt lệnh tay (P01); tự nghĩ mức cắt lỗ rồi đặt tay, không đặt lệnh cắt lỗ (P02); ghi giá vào và mức thoát ra giấy rồi mới mở app (P03). Trong khảo sát, lý do đặt lệnh gần nhất được chọn nhiều nhất là "Giá vừa tăng hoặc giảm mạnh" (KS03) và "Trên 15 phút" là thời gian kiểm tra trước khi đặt lệnh (KS08).
-- **Hỏng ở đâu:** không kịp kiểm tra bối cảnh thị trường (biến động 24h, tâm lý thị trường, funding) và **chưa chốt mức thoát trước khi vào lệnh**.
-- **Vì sao chưa bỏ:** cách cũ nhanh, quen, miễn phí; tự tính mức lỗ thì thấy mơ hồ nên dễ trì hoãn. P03 cho thấy người có thói quen lên kế hoạch vẫn kiểm tra đủ, chỉ bất tiện ở chỗ phải chuyển qua lại giữa app xem biểu đồ và app đặt lệnh → cơ hội nằm ở **gộp việc kiểm tra vào đúng lúc đặt lệnh**.
-- Pain: nhà đầu tư crypto mới, khi thấy giá tăng hoặc giảm mạnh, thường vào lệnh vội theo cảm xúc vì không kịp kiểm tra bối cảnh thị trường và mức lỗ có thể chịu, nên hay mua đỉnh, bán đáy và thua lỗ
-- **Bằng chứng — số chính + kết luận (chi tiết `evidence/summary.md`):**
-  - Khảo sát: thu 20 phiếu, giữ 10 phiếu theo tiêu chí kinh nghiệm giao dịch (khảo sát đạt ngưỡng ≥20 người **ngoài nhóm**? **Chưa** — thiếu trường xác nhận người trả lời ngoài nhóm, ghi rõ ở `evidence/summary.md`).
-  - Ở câu 7: 7/10 đã đặt lệnh cắt lỗ khi vào lệnh gần nhất · **2/10 đã xác định mức thoát nhưng chưa đặt lệnh cắt lỗ** · 1/10 không nhớ.
-  - Ở câu 9: 7/10 đã từng đặt lệnh vì sợ bỏ lỡ cơ hội trong 30 ngày qua · 2/10 không lần nào · 1/10 không nhớ. Lọc 2 phiếu mâu thuẫn và 1 phiếu không nhớ thì còn 5/7 người báo có hành vi đó.
-  - Phỏng vấn P01–P03 (lời kể do nhóm cung cấp, **chưa có ngày phỏng vấn và xác nhận người ngoài nhóm** → chưa đánh dấu đạt ngưỡng): 2/3 người kể tình huống thiếu kế hoạch thoát hoặc chưa thực hiện đúng mức thoát.
-  - Đào data công khai: xem `evidence/data-mining.md` (nguồn nào chạy được, đếm ra bao nhiêu, ví dụ).
-  - **Kết luận:** giả thuyết ban đầu **cần điều chỉnh** — pain không chỉ là "không có kế hoạch" mà là **"đã biết mức thoát nhưng không thực hiện / trì hoãn"**. Vì vậy sản phẩm tập trung vào **kiểm tra lệnh ngay trước khi đặt**, có nhắc mức lỗ và ngưỡng chịu rủi ro, thay vì chỉ dạy lý thuyết quản trị rủi ro.
+- Hôm nay họ giải bằng gì, hỏng ở đâu, vì sao chưa bỏ: P01 xem biểu đồ và nhóm chat; P02 theo dõi điện thoại để bán thủ công nhưng trì hoãn thoát; P03 ghi kế hoạch và chuyển giữa app biểu đồ/app đặt lệnh. Chưa có bằng chứng đủ để kết luận vì sao họ tiếp tục dùng cách này.
+- Pain: một số nhà đầu tư crypto dưới 2 năm kinh nghiệm chưa xác định mức thoát hoặc đã xác định nhưng chưa đặt cắt lỗ trước lệnh. P02 còn chần chừ khi giá chạm mức dự kiến. Chưa xác nhận thiếu thời gian kiểm tra là nguyên nhân và chưa đo mức thiệt hại tiền thực tế.
+- Bằng chứng — số chính + kết luận (CP3, 28/11/2026): khảo sát có 36 phản hồi, 26 phù hợp tiêu chí kinh nghiệm dưới 2 năm; Dương xác nhận người trả lời ngoài nhóm. 9/26 đã đặt cắt lỗ, 12/26 có mức thoát nhưng chưa đặt cắt lỗ, 4/26 chưa xác định mức thoát, 1/26 không nhớ. 22/26 tự báo cáo từng vào lệnh vì sợ bỏ lỡ trong 30 ngày qua; các mâu thuẫn được công khai, chưa hiệu chỉnh số này. Ba phỏng vấn ngoài nhóm bổ sung ngữ cảnh; P01 không nhớ thời điểm giao dịch, P02 trong tháng qua, P03 ngoài tháng qua, nên không tính nguồn phỏng vấn đạt riêng ngưỡng. Kết luận: phân biệt lập kế hoạch, đặt cắt lỗ và tuân thủ kế hoạch; chưa chứng minh giải pháp giảm thua lỗ. Nguồn: `evidence/summary.md`, log từng phản hồi tại `evidence/survey/responses-anonymized.csv`, cách lọc/đếm tại `evidence/survey/README.md`.
 
 ## §2. Impact & quyết định chọn *(guide 1.3)*
 
@@ -149,7 +142,7 @@ flowchart LR
 
 ## §10. Phân công & changelog
 - Phân công có tên: Trần Thị Lý — spec, kiến trúc, chuẩn đạt, nộp checkpoint · Đỗ Hoàng Minh — bộ câu thử + metric · Nguyễn Thuỳ Dương — bằng chứng pain · Trần Việt Tiến — bản chạy thử + nối model thật
-- Dùng AI vào việc gì (2–3 dòng; chi tiết `docs/ai-usage.md`): *(điền dần)*
+- Dùng AI vào việc gì (chi tiết `docs/ai-usage.md`): Claude hỗ trợ thiết kế, code và bộ câu thử theo khai báo của nhóm. Dương dùng ChatGPT/Codex hỗ trợ trích xuất khảo sát, tạo log ẩn danh và biên soạn bằng chứng từ dữ liệu/lời kể do Dương cung cấp; Dương xác nhận thông tin phỏng vấn thực tế và người tham gia ngoài nhóm.
 - Nhật ký thay đổi — **mọi thay đổi sau CP2 19:30 Thứ Sáu 27/11 phải có dòng ở đây**:
 
 **CP2 → CP4**
@@ -165,6 +158,7 @@ flowchart LR
 | 28/11 04:20 | **Lượt 2** (`run-2`, 26 câu, model thật): 25/26 (96%) — thuong 14/14 · kho 8/9 · tu_choi 3/3 | ra 3 nhóm lỗi lý do (xem `eval/report.md` §2): K07 lý do không dẫn số; 5 câu nói chung "không có dấu hiệu cực đoan" khi Fear & Greed đang ở vùng cực đoan ngược chiều lệnh; cảnh báo vượt ngưỡng không nêu đơn vị cơ sở |
 | 28/11 04:30 | Sửa 3 nhóm lỗi trên: cờ `khong_stop_loss` dẫn số tiền/vốn; chặn lý do chung chung "không có dấu hiệu cực đoan" khi chỉ số cực đoan theo chiều ngược lệnh (có lý do thay thế do code viết); cảnh báo vượt ngưỡng nêu rõ "% trên giá trị vị thế". Thêm **4 test hồi quy** (`tests/test_gatekeeper.py`), 25/25 pass | cải tiến sau lượt 2, giữ nguyên 7 cờ và chuẩn "đạt"; test hồi quy chứng minh lỗi trước khi sửa |
 | 28/11 04:32 | `spec.md` §0–§2, §4, §5, §7 cập nhật CP3; `data/DATA_CARD.md` cập nhật; `evidence/interviews/P1.md`–`P3.md` tạo từ lời kể đã có (mọi ô chưa có ghi "chưa cung cấp"); `evidence/hypothesis.md` ghi kết quả so với giả thuyết | rubric R1 (bằng chứng pain), R2/R3 (spec đầy đủ), R4 (data card + lượt chạy) |
+| 08:15 ngày 28/11/2026 (UTC+7) | Đồng bộ bằng chứng trong spec §0–§1, Canvas, evidence/ và khai báo AI; bổ sung giả thuyết với nhãn viết sau thu thập. Giữ nguyên chuẩn đạt §7, metric và bộ câu thử. | Khảo sát 36 phản hồi, 26 phù hợp và phỏng vấn P01–P03; xem evidence/summary.md và log CSV. Bỏ khẳng định thiệt hại/nguyên nhân chưa được đo. |
 
 **Sau CP4 (đến 23:59 Thứ Bảy 28/11)**
 
