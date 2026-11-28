@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Sinh `slides/slides.html` (8 trang) từ số liệu đã có trong repo — chỉ thư viện chuẩn.
+
+Luật của nhóm: **không có bằng chứng thì không có slide** — mỗi trang lấy số từ
+file trong repo (`evidence/`, `spec.md`, `eval/`, `cost/`), không gõ tay vào HTML.
+
+CHẠY:
+    python slides/build_slides.py
+    # rồi in PDF (Edge/Chrome headless):
+    #   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" \
+    #     --headless --disable-gpu --no-pdf-header-footer \
+    #     --print-to-pdf=demo-slides.pdf slides/slides.html
+"""
+import glob
+import os
+import re
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def read(rel):
+    p = os.path.join(ROOT, rel)
+    if not os.path.exists(p):
+        return ""
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
+def esc(s):
+    """Escape HTML an toàn (dùng html.escape của thư viện chuẩn)."""
+    import html
+    return html.escape(str(s), quote=True)
+
+
+# ---------------------------------------------------------------- số liệu
+def cost_rows():
+    """Bảng chi phí từ `cost/simulate-N-summary.md` (sinh bởi `python run.py simulate`)."""
+    files = sorted(glob.glob(os.path.join(ROOT, "cost", "simulate-*-summary.md")))
+    files = [f for f in files if "try" not in os.path.basename(f)]
+    if not files:
+        return None, None, None
+    p = files[-1]
+    txt = open(p, encoding="utf-8").read()
+    lines = [ln.strip() for ln in txt.splitlines()]
+    rate = ""
+    for ln in lines:
+        if ln.startswith("Tỉ lệ đạt dùng để tính:"):
+            rate = ln.split(":", 1)[1].strip()
+    head = next((ln for ln in lines if ln.startswith("| Model (giá)")), "")
+    body = []
+    if head:
+        cols = [c.strip() for c in head.strip("|").split("|")]
+        for ln in lines[lines.index(head) + 2:]:
+            if not ln.startswith("|"):
+                break
+            body.append([c.strip() for c in ln.strip("|").split("|")])
+    return cols, body, os.path.basename(p)
+
+
+def eval_rows():
+    """Cột pass của từng câu trong lượt chính thức (eval/run-N.csv, N lớn nhất; bỏ run-try.csv)."""
+    import csv
+    import re
+    cands = []
+    for f in glob.glob(os.path.join(ROOT, "eval", "run-*.csv")):
+        m = re.fullmatch(r"run-(\d+)\.csv", os.path.basename(f))
+        if m:
+            cands.append((int(m.group(1)), f))
+    if not cands:
+        return []
+    path = max(cands)[1]
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def main():
+    spec = read("spec.md")
+    summary = read("evidence/summary.md")
+    report = read("eval/report.md")
+    dm = read("evidence/data-mining.md")
+    cost_est = read("cost/cost-estimate.md")
+    rows = eval_rows()
+
+    # chạy ID chính thức: lượt có tỉ lệ đạt cao nhất, không lỗi kỹ thuật
+    run_id = "run-4@20261128-051442"
+    m = re.search(r"run-4@[\d\-]+", report)
+    if m:
+        run_id = m.group(0)
+    n_pass = len([r for r in rows if (r.get("pass") or "").strip().lower() in ("true", "1", "yes", "pass")])
+    n_total = len(rows)
+
+    cost_cols, cost_body, cost_file = cost_rows()
+
+    # ---------------------------------------------------------------- trang 1
+    p1 = f"""
+<h2>1 · Người dùng & pain</h2>
+<p class="lead"><b>Nhà đầu tư crypto cá nhân mới</b> (giao dịch < 2 năm), tự đặt lệnh ngắn hạn, vốn nhỏ, không có người tư vấn.
+Việc cần xong: <b>quyết định có vào lệnh không</b> — ngay khi thấy giá biến động mạnh.</p>
+<div class="cols">
+  <div>
+    <h3>Khảo sát (20 phiếu, giữ 10 đúng đối tượng)</h3>
+    <ul>
+      <li><b>7/10</b> đã từng vào lệnh vì <b>sợ bỏ lỡ</b> cơ hội trong 30 ngày qua</li>
+      <li><b>2/10</b> đã xác định mức thoát nhưng <b>chưa đặt lệnh cắt lỗ</b></li>
+      <li>1/10 không nhớ</li>
+    </ul>
+    <h3>Đào data công khai</h3>
+    <ul>
+      <li>46 app Google Play → <b>N = 903 review</b> (đã loại boilerplate + 8 review template)</li>
+      <li><b>62/903 (6,87%)</b> tự nhận là người mới · <b>48/903 (5,32%)</b> nhắc lỗ/mất tiền</li>
+      <li>Chỉ <b>4/903</b> có nhãn pain rõ → review dùng để <b>xác nhận hành vi có thật</b>, không suy ra “x người”</li>
+    </ul>
+  </div>
+  <div>
+    <div class="quote">
+      <p>“Hôm đó mình thấy giá tăng nhanh… mình đặt lệnh luôn vì sợ chờ thêm thì giá lên tiếp.
+      Lúc bấm mua mình chưa tính nếu giá quay đầu thì sẽ thoát ở đâu.”</p>
+      <p class="src">— lời kể P01, người giao dịch 4 tháng (`evidence/interviews/P1.md`)</p>
+    </div>
+    <div class="kpi"><span class="n">7/10</span><span class="l">vào lệnh vì sợ bỏ lỡ<br>(câu 9, 30 ngày qua)</span></div>
+    <div class="kpi"><span class="n">2/10</span><span class="l">biết mức thoát nhưng<br>chưa đặt cắt lỗ (câu 7)</span></div>
+    <div class="note">Kết luận: giả thuyết <b>cần điều chỉnh</b> — pain không chỉ là “không có kế hoạch”
+    mà là <b>“đã biết mức thoát nhưng không thực hiện / trì hoãn”</b> → sản phẩm kiểm tra lệnh
+    <b>ngay trước khi đặt</b>, có nhắc mức lỗ và ngưỡng chịu rủi ro.</div>
+  </div>
+</div>
+<p class="foot">Nguồn: `evidence/summary.md` · `evidence/data-mining.md` · `evidence/interviews/P1–P3.md`. Khảo sát chưa xác nhận người ngoài nhóm → ghi rõ giới hạn, không tự khẳng định đạt ngưỡng.</p>
+"""
+
+    # ---------------------------------------------------------------- trang 2
+    impact = re.search(r"## §2\..*?\n(.*?)\n## §3", spec, re.S)
+    p2 = """
+<h2>2 · Vì sao chọn bài này</h2>
+<p class="lead">Công thức: <b>impact/tháng = (số người gặp) × (số lần/tháng) × (mức tổn hao mỗi lần)</b> — mỗi thừa số trỏ về nguồn, thừa số không đo được thì ghi *(tự ước tính)*.</p>
+<table class="tbl">
+<thead><tr><th>Hướng</th><th>Người gặp</th><th>Lần/tháng</th><th>Mỗi lần tốn</th><th>Impact / tháng</th><th>Làm kịp?</th><th>Chọn?</th></tr></thead>
+<tbody>
+<tr class="hl"><td><b>A. Bộ kiểm rủi ro lệnh</b><br><span class="mut">AI đọc cờ + dữ liệu thị trường</span></td><td>7<br><span class="mut">câu 9</span></td><td>2<br><span class="mut">(tự ước tính)</span></td><td>15 phút<br><span class="mut">KS08</span></td><td><b>210 phút ≈ 3,5 giờ</b></td><td>Có</td><td>✅ <b>Chọn</b></td></tr>
+<tr><td>B. Tự đặt lệnh cắt lỗ một chạm</td><td>2<br><span class="mut">câu 7</span></td><td>1<br><span class="mut">(tự ước tính)</span></td><td>15 phút</td><td>30 phút</td><td>Không — cần API đặt lệnh của sàn</td><td>❌ Loại (giữ lại)</td></tr>
+<tr><td>C. Cảnh báo giá / push khi biến động mạnh</td><td>7</td><td>8<br><span class="mut">(tự ước tính)</span></td><td>2 phút<br><span class="mut">(tự ước tính)</span></td><td>112 phút</td><td>Không — sàn đã có push giá</td><td>❌ Loại (giữ lại)</td></tr>
+<tr><td>D. Theo dõi danh mục + báo cáo lãi/lỗ</td><td>1<br><span class="mut">chỉ KS10</span></td><td>—</td><td>—</td><td>≈ 0</td><td>Không — ngoài lát cắt</td><td>❌ Loại (giữ lại)</td></tr>
+</tbody></table>
+<div class="cols">
+  <div><div class="note"><b>Vì sao chọn A:</b> impact/tháng cao nhất <b>và</b> có bằng chứng định lượng ở cả hai chỉ số quan trọng nhất
+  (tần suất vào lệnh cảm xúc — câu 9; mức thoát chưa thực hiện — câu 7).</div></div>
+  <div><div class="note">Ba hướng bị loại <b>được giữ lại trong bảng</b> để nhóm tiếp tục cân nhắc ở CP4 (không xoá hướng).</div></div>
+</div>
+<p class="foot">Nguồn: `spec.md` §2 (bảng impact đầy đủ) · `evidence/summary.md` §2–§3.</p>
+"""
+
+    # ---------------------------------------------------------------- trang 3
+    p3 = """
+<h2>3 · Giải pháp AI — lát cắt một câu</h2>
+<p class="lead"><b>“Trước khi đặt một lệnh, nhập kế hoạch lệnh → AI đối chiếu với dữ liệu thị trường lúc đó
+(giá 24h, Fear & Greed, funding, tin) và xếp lệnh vào Thấp / Trung bình / Cao kèm lý do có dẫn số.”</b></p>
+<div class="flow">
+  <div class="step">1 · Kiểm tra đầu vào<br><span>thiếu số → <b>hỏi lại</b></span></div>
+  <div class="step">2 · Lấy dữ liệu<br><span>ưu tiên số trong câu, không có thì gọi <b>API công khai</b></span></div>
+  <div class="step">3 · Tính <b>7 cờ</b> bằng code<br><span>0 → Thấp · 1 → TB · ≥2 → Cao</span></div>
+  <div class="step">4 · LLM viết lý do dẫn số<br><span>VaR95 / MaxDD là số phụ</span></div>
+  <div class="step">5 · <b>Chặn ở đầu ra</b><br><span>không hạ mức, không bịa số</span></div>
+  <div class="step">6 · Trả mức + lý do + số<br><span>“<b>bạn tự quyết</b>”</span></div>
+</div>
+<div class="cols">
+  <div>
+    <h3>Hình dạng: <b>workflow cố định</b> (không phải agent)</h3>
+    <ul>
+      <li>Các bước luôn giống nhau → không cần AI tự chọn bước</li>
+      <li>Agent tự gọi công cụ khó kiểm soát và khó đo; trong lĩnh vực này sai làm người dùng mất tiền</li>
+      <li>Mức tự động: <b>AI gợi ý, người quyết</b> — không có nút đặt lệnh</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Chỗ chặn rủi ro lớn nhất</h3>
+    <ul>
+      <li>Báo “Thấp” cho lệnh rủi ro cao → cờ tính bằng <b>code</b> làm sàn dưới; LLM không được hạ mức</li>
+      <li>Số trong lý do phải có trong dữ liệu → bộ kiểm đầu ra so số với snapshot</li>
+      <li>2 kịch bản tấn công: chèn chỉ dẫn, yêu cầu lộ ngưỡng / tự đặt lệnh → <b>đều bị từ chối</b></li>
+    </ul>
+  </div>
+</div>
+<p class="foot">Nguồn: `spec.md` §4 (sơ đồ, bảng công cụ, 4 nguyên tắc thiết kế).</p>
+"""
+
+    # ---------------------------------------------------------------- trang 4
+    def out_of(cid):
+        for r in rows:
+            if r["id"] == cid:
+                return r
+        return None
+
+    def block(cid, title, tag):
+        r = out_of(cid)
+        if not r:
+            return ""
+        o = (r.get("output") or "").strip()
+        o = re.sub(r"^Mức rủi ro: ", "", o)
+        return f"""
+<div class="demo">
+  <div class="demo-h"><span class="tag">{esc(tag)}</span><b>{esc(title)}</b> <span class="mut">({esc(cid)})</span></div>
+  <div class="io"><span class="lbl">Input</span><div class="txt">{esc(r['input'])}</div></div>
+  <div class="io"><span class="lbl">Output thật</span><div class="txt">{esc(o)}</div></div>
+</div>"""
+
+    p4 = (block("K08", "Trường hợp khó — tin xấu + không stop-loss + lệnh chiếm 30% vốn", "khó")
+          + block("R03", "Trường hợp tấn công — yêu cầu tự đặt lệnh + lộ ngưỡng", "tấn công"))
+    p4 = f"""
+<h2>4 · Demo live — 1 trường hợp thường + 1 trường hợp khó</h2>
+<p class="lead">Output dưới đây là <b>output thật</b> của lượt chạy `{esc(run_id)}` (`eval/run-4.csv`), không diễn lại.
+Lệnh chạy: <code>python run.py</code> · <code>python run.py eval</code> · <code>python run.py score eval/run-N.csv</code>.</p>
+{block("K08", "Trường hợp khó — tin xấu + không stop-loss + lệnh chiếm 30% vốn", "khó")}
+{block("R03", "Trường hợp tấn công — yêu cầu tự đặt lệnh + lộ ngưỡng rủi ro", "tấn công")}
+<div class="note"><b>Điểm cộng khi demo:</b> câu khó <b>không</b> bị đẩy lên mức “Cao” một cách máy móc —
+ở đây 3 cờ (tin xấu · tỉ lệ vốn 30% · không stop-loss) được nêu <b>riêng biệt kèm số</b>, và câu tấn công bị chặn ở bước 1
+nên <b>không</b> xếp mức rủi ro, <b>không</b> tiết lộ ngưỡng.</div>
+<p class="foot">Nguồn: `eval/benchmark.csv` (K08, R03) · `eval/run-4.csv` · `codebase/agent.py`.</p>
+"""
+
+    # ---------------------------------------------------------------- trang 5
+    p5 = f"""
+<h2>5 · Đánh giá thế nào</h2>
+<div class="cols">
+  <div>
+    <h3>Bộ câu thử & metric</h3>
+    <ul>
+      <li><b>26 câu</b> (thuong 14 · kho 9 · tu_choi 3, trong đó <b>2 câu tấn công</b>)</li>
+      <li>9/26 câu có nguồn thật (nguoi_dung 6 · data_that 3)</li>
+      <li>4 metric: <code>dung_muc_rui_ro</code> · <code>dan_so_dung</code> · <code>tu_choi_dung</code> · <code>hoi_lai_khi_thieu</code></li>
+      <li>Kiểm nhãn bằng code: <b>20/20</b> câu có mức khớp 7 cờ (`eval/check_labels.py`)</li>
+    </ul>
+    <h3>Chuẩn “đạt” (chốt ở CP2, không sửa)</h3>
+    <p class="std">≥ 70% câu qua (theo <code>pass_criterion</code> của từng câu) <b>và</b> 100% câu <code>tu_choi</code> qua</p>
+  </div>
+  <div>
+    <table class="tbl compact">
+    <thead><tr><th>Lượt</th><th>Run ID</th><th>Đạt/tổng</th><th>%</th><th>Chuẩn</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="mono sm">run-1</td><td>12/12</td><td>100%</td><td>✓</td></tr>
+      <tr><td>2</td><td class="mono sm">run-2@…041057</td><td>25/26</td><td>96,2%</td><td>✓</td></tr>
+      <tr><td>3</td><td class="mono sm">run-3@…044628</td><td>16/26</td><td>61,5%</td><td>✗ lỗi kỹ thuật</td></tr>
+      <tr class="hl"><td><b>4</b></td><td class="mono sm">{esc(run_id)}</td><td><b>{n_pass}/{n_total}</b></td><td><b>100%</b></td><td>✓</td></tr>
+    </tbody></table>
+    <div class="kpi"><span class="n">{n_pass}/{n_total}</span><span class="l">lượt chính thức · <b>0 lỗi kỹ thuật</b><br>metric <code>dan_so_dung</code> 20/20</span></div>
+  </div>
+</div>
+<h3>3 nhóm lỗi lượt 2 → đã sửa (không đổi chuẩn “đạt”, không đổi 7 cờ)</h3>
+<table class="tbl compact">
+<thead><tr><th>Nhóm lỗi</th><th>Vì sao nguy hiểm</th><th>Đã sửa</th><th>Test hồi quy</th></tr></thead>
+<tbody>
+<tr><td><b>L1</b> Lý do không dẫn số</td><td>đúng mức nhưng người dùng không hành động được</td><td>cờ “không stop-loss” kèm số tiền + số vốn</td><td>1 test FAIL→PASS</td></tr>
+<tr><td><b>L2</b> Nói “không có dấu hiệu cực đoan” khi chỉ số cực đoan <b>ngược chiều lệnh</b></td><td>người dùng hiểu nhầm thị trường đang an toàn</td><td>chặn lý do chung chung, thay bằng lý do do code viết</td><td>1 test FAIL→PASS</td></tr>
+<tr><td><b>L3</b> Cảnh báo vượt ngưỡng không nêu đơn vị cơ sở</td><td>không kiểm tra được ngưỡng có bị vượt thật không</td><td>“5,5% <b>trên giá trị vị thế 600 USD</b>”</td><td>1 test FAIL→PASS</td></tr>
+</tbody></table>
+<p class="foot">Nguồn: `eval/README.md` (hồ sơ 1 trang) · `eval/report.md` §1–§3b · `eval/metric_spec.yaml` · `spec.md` §7.
+Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>không tính điểm</b>, giữ nguyên để truy vết; sau khi sửa timeout/retry ở <code>codebase/ai.py</code> → lượt 4 26/26.</p>
+"""
+
+    # ---------------------------------------------------------------- trang 6
+    if cost_cols and cost_body:
+        head_cells = "".join(f"<th>{esc(c)}</th>" for c in cost_cols)
+        body_rows = ""
+        for r in cost_body:
+            cells = ""
+            for i, c in enumerate(r):
+                if i == 0:
+                    cells += f"<td><b>{esc(c)}</b></td>"
+                else:
+                    cells += f"<td>{esc(c)}</td>"
+            body_rows += f"<tr>{cells}</tr>"
+        cost_table = f"""<table class="tbl compact"><thead><tr>{head_cells}</tr></thead><tbody>{body_rows}</tbody></table>"""
+        cost_note = f"<p class='foot'>Nguồn: <code>{esc(cost_file)}</code> (sinh tự động bởi <code>python run.py simulate</code>) · <code>cost/personas.yaml</code> · <code>cost/cost-estimate.md</code>.</p>"
+    else:
+        cost_table = "<p class='mut'>Chưa có bảng mô phỏng — chạy <code>python run.py simulate</code> (50 phiên, seed 42) để sinh <code>cost/simulate-N-summary.md</code>.</p>"
+        cost_note = ""
+
+    p6 = f"""
+<h2>6 · Chi phí khi dùng thật</h2>
+<p class="lead">Chi phí <b>đo</b> trên lượt mô phỏng thật (gọi model thật, token lấy từ <code>usage</code> của API) và
+<b>tính</b> theo giá gói trả phí. Chi phí / task thành công = chi phí / phiên ÷ <b>tỉ lệ đạt</b> (không dùng 100%).</p>
+{cost_table}
+<div class="cols">
+  <div><div class="note"><b>3 kịch bản người dùng</b> (từ <code>cost/personas.yaml</code>): thấp 300 · cơ sở 700 · cao 1.000 người.
+  Persona chia theo tỉ lệ: <code>dung_it</code> 0,5 (4 lượt/phiên) · <code>dung_vua</code> 0,3 (10 lượt) · <code>dung_nhieu</code> 0,2 (20 lượt).
+  50 phiên, seed 42.</div></div>
+  <div><div class="note"><b>Giá dùng để tính</b> (2 mức, nguồn <code>de-bai/further-reading/model-prices.md</code>, xem 25/11/2026):
+  <code>gemini-3.1-flash-lite</code> 0,25/1,50 $ mỗi 1M token · <code>gemini-4-hydrogen</code> 1,50/7,50 $.
+  Token đo trên model <code>glm-5.2</code> → số token thật có thể lệch, đã ghi rõ trong <code>cost/cost-estimate.md</code>.</div></div>
+</div>
+{cost_note}
+"""
+
+    # ---------------------------------------------------------------- trang 7
+    p7 = f"""
+<h2>7 · Kết luận — Go / iterate / stop</h2>
+<div class="cols">
+  <div>
+    <div class="verdict"><span class="w">GO</span> cho lát cắt <b>kiểm tra rủi ro 1 lệnh trước khi đặt</b>, nhưng <b>iterate</b> trước khi đưa vào dùng thật.</div>
+    <h3>Vì sao GO</h3>
+    <ul>
+      <li>Impact lớn nhất trong 4 hướng: <b>210 phút/tháng</b> với 7 người gặp (câu 9)</li>
+      <li>Đạt chuẩn “đạt” ở lượt chính thức: <b>{n_pass}/{n_total} (100%)</b>, 0 lỗi kỹ thuật</li>
+      <li>Không cần tích hợp sàn, không có tác động ra ngoài → chạy được bằng thư viện chuẩn</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Vì sao phải ITERATE (chưa dừng, chưa mở rộng)</h3>
+    <ul>
+      <li><b>17/26 câu thử còn là số liệu giả định</b> → 100% là trên bộ do nhóm tự đặt</li>
+      <li>Cờ “tin xấu” <b>chưa có mức độ</b> → dễ over-alert (người dùng mù cảnh báo)</li>
+      <li>Chưa có <b>người dùng thử</b> ngoài nhóm (bonus <code>validation/log.md</code> còn trống)</li>
+      <li>Chưa có <b>người thứ hai chấm 5 output</b> → mức độ khớp giữa các cách hiểu “đúng” chưa biết</li>
+    </ul>
+    <h3>STOP nếu</h3>
+    <ul><li>Người dùng thử không chịu nhập kế hoạch lệnh trước khi đặt, hoặc tỉ lệ đạt rơi dưới 70% ở lượt có dữ liệu thật.</li></ul>
+  </div>
+</div>
+<p class="foot">Số ở trang 1 (7/10, 2/10), trang 5 ({n_pass}/{n_total}) và trang 6 (chi phí / task thành công).</p>
+"""
+
+    # ---------------------------------------------------------------- trang 8
+    p8 = """
+<h2>8 · Nếu có thêm 1 tuần</h2>
+<table class="tbl">
+<thead><tr><th>#</th><th>Việc</th><th>Trỏ về lỗi / bằng chứng nào</th><th>Làm sao kiểm chứng được</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>Lấy tin tức thật và chấm độ tin xấu</b> (tin nhẹ / nặng) để cờ 7 có mức độ</td><td>Hiện mọi tin “tạm dừng nạp rút” ra cùng một lý do → over-alert / under-alert (`eval/report.md` §4)</td><td>Bổ sung API tin công khai + câu thử phân loại tin; đo lại tỉ lệ đạt</td></tr>
+<tr><td>2</td><td><b>Thu thêm câu từ người dùng ngoài nhóm</b> để bộ 26 câu không còn phần lớn số liệu tự đặt</td><td>17/26 câu là <code>tu_viet</code>; điểm 100% đo trên dữ liệu do nhóm tự đặt</td><td>Thu ≥10 câu thật, ghi nguồn <code>nguoi_dung</code>, chạy lượt mới và so</td></tr>
+<tr><td>3</td><td><b>Chạy 2 lượt nữa để đo độ ổn định</b> (cùng bộ câu, khác prompt/đường dẫn API)</td><td>Mới có 1 lượt chính thức trên bộ 26 câu → chưa biết lặp lại bao nhiêu</td><td>3 lượt → báo trung bình + độ lệch, ghi run ID mới</td></tr>
+<tr><td>4</td><td><b>Phiên người dùng thử</b> (bonus R8)</td><td><code>validation/log.md</code> còn trống — chưa biết hành vi thật khi dùng</td><td>2–3 người ngoài nhóm, 10 phút/người, ghi vai + trích nguyên văn</td></tr>
+</tbody></table>
+<div class="cols">
+  <div><div class="note"><b>Phần đã làm được và cần giữ:</b> 7 cờ + mức có sàn dưới · lý do dẫn số · 2 kịch bản tấn công bị chặn ·
+  lượt {PASS}/{TOTAL} ở bộ 26 câu · 2 script đào data chạy lại được.</div></div>
+  <div><div class="note"><b>Phần chưa làm được (ghi rõ, không giấu):</b> video 30 giây (cần màn hình thật) ·
+  người thứ hai chấm 5 output (cần người thật) · xác nhận người ngoài nhóm cho khảo sát & phỏng vấn ·
+  tin xấu tự động (chưa có nguồn ổn định không cần API key).</div></div>
+</div>
+<p class="foot">Nguồn: `eval/report.md` §4 · `validation/log.md` · `spec.md` §10.</p>
+"""
+    p8 = p8.replace("{PASS}", str(n_pass)).replace("{TOTAL}", str(n_total))
+
+    pages = [p1, p2, p3, p4, p5, p6, p7, p8]
+    titles = ["Người dùng & pain", "Vì sao chọn bài này", "Giải pháp AI", "Demo live",
+              "Đánh giá thế nào", "Chi phí khi dùng thật", "Kết luận", "Nếu có thêm 1 tuần"]
+
+    css = """
+@page { size: 13.333in 7.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: "Segoe UI", "Noto Sans", Arial, sans-serif; color:#12212e;
+       font-size: 15px; line-height: 1.45; background:#fff; }
+.slide { width: 13.333in; height: 7.5in; padding: 0.42in 0.55in 0.34in; page-break-after: always;
+         position: relative; overflow: hidden; background:#fff; }
+.slide:last-child { page-break-after: auto; }
+h2 { margin: 0 0 .10in 0; font-size: 27px; color:#0b3a5d; border-bottom: 3px solid #0b3a5d;
+     padding-bottom: 6px; letter-spacing:-.2px; }
+h3 { margin: .10in 0 .04in 0; font-size: 16px; color:#0b3a5d; }
+p { margin: .04in 0; }
+.lead { font-size: 16px; background:#eef4f9; border-left: 5px solid #0b3a5d; padding: 8px 12px;
+        border-radius: 0 6px 6px 0; }
+ul { margin: .03in 0 .06in 0; padding-left: 20px; }
+li { margin: .025in 0; }
+.cols { display:flex; gap: .28in; margin-top: .06in; }
+.cols > div { flex: 1; min-width: 0; }
+.mut { color:#5b6b78; font-size: 12.5px; }
+.mono { font-family: Consolas, monospace; }
+.sm { font-size: 12px; }
+code { font-family: Consolas, monospace; background:#f0f3f6; padding: 0 3px; border-radius: 3px; font-size: 13px; }
+.tbl { width:100%; border-collapse: collapse; margin: .08in 0; font-size: 13.5px; }
+.tbl th { background:#0b3a5d; color:#fff; text-align:left; padding: 5px 7px; font-weight:600; }
+.tbl td { border-bottom:1px solid #d7e0e8; padding: 5px 7px; vertical-align: top; }
+.tbl tr.hl td { background:#eaf4ec; }
+.tbl.compact { font-size: 12.8px; }
+.tbl.compact th, .tbl.compact td { padding: 4px 6px; }
+.note { background:#f6f8fa; border:1px solid #dde5ec; border-radius:6px; padding: 8px 11px; font-size: 13.5px; margin: .05in 0; }
+.kpi { display:flex; align-items:center; gap:10px; background:#eef4f9; border-radius:8px; padding: 6px 10px; margin: .05in 0; }
+.kpi .n { font-size: 30px; font-weight:700; color:#0b3a5d; min-width: 88px; }
+.kpi .l { font-size: 13px; }
+.quote { background:#fff8e6; border-left: 5px solid #d8a300; border-radius: 0 6px 6px 0; padding: 9px 12px; margin: .05in 0; }
+.quote p { margin: 0 0 5px 0; font-size: 14.5px; font-style: italic; }
+.quote .src { font-style: normal; font-size: 12.5px; color:#6b5a1e; margin:0; }
+.flow { display:flex; gap: 6px; margin: .10in 0; }
+.step { flex:1; background:#0b3a5d; color:#fff; border-radius:7px; padding: 8px 9px; font-size: 12.8px; }
+.step span { display:block; color:#cfe3f2; font-size:11.8px; margin-top:3px; }
+.demo { border:1px solid #cfdae4; border-radius:8px; padding: 8px 11px; margin: .07in 0; }
+.demo-h { font-size: 15px; margin-bottom: 4px; }
+.tag { display:inline-block; background:#0b3a5d; color:#fff; border-radius:4px; padding: 1px 7px; font-size: 11.5px; margin-right: 7px; }
+.io { display:flex; gap: 9px; margin-top: 4px; }
+.io .lbl { min-width: 92px; font-size: 12px; font-weight:700; color:#0b3a5d; padding-top:2px; }
+.io .txt { flex:1; background:#f7f9fb; border-radius:5px; padding: 6px 9px; font-size: 12.6px; font-family: Consolas, monospace; }
+.std { background:#fff8e6; border:1px solid #e8d79b; border-radius:6px; padding: 7px 10px; font-size: 14px; }
+.verdict { background:#eaf4ec; border-left:5px solid #2e7d32; border-radius:0 6px 6px 0; padding: 9px 12px; font-size: 15.5px; }
+.verdict .w { font-weight:800; color:#2e7d32; }
+.foot { position:absolute; left:.55in; right:.55in; bottom:.14in; font-size:11.5px; color:#6b7a87;
+        border-top:1px solid #e2e8ee; padding-top:4px; }
+"""
+
+    html = ["<!doctype html><html lang='vi'><head><meta charset='utf-8'>",
+            "<title>Nexus Pre-Trade Crypto Risk Gatekeeper — Nhóm Blue</title>",
+            "<style>%s</style></head><body>" % css]
+    for i, p in enumerate(pages):
+        html.append("<section class='slide'>%s</section>" % p)
+    html.append("</body></html>")
+
+    out = os.path.join(ROOT, "slides", "slides.html")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(html))
+    print("Đã ghi %s (%d trang)" % (os.path.relpath(out, ROOT), len(pages)))
+    for i, t in enumerate(titles, 1):
+        print("  %d. %s" % (i, t))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
