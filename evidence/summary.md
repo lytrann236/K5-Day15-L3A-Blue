@@ -20,7 +20,7 @@
 | Nguồn | Đạt ngưỡng? | File |
 |---|---|---|
 | Đào data (x/N, %, cách đếm chạy lại được, ≥5 ví dụ) | Nhóm đã bổ sung nguồn công khai và script; xem phạm vi, giới hạn trong báo cáo riêng | `evidence/data-mining.md`, `evidence/count_reviews.py`, `evidence/count_market.py` |
-| Phỏng vấn (≥3 người ngoài nhóm, đúng người dùng) | Đã xác nhận 3 người ngoài nhóm; chưa xác nhận tình huống trong 1 tháng qua | `evidence/interviews/P01.md`, `P02.md`, `P03.md` |
+| Phỏng vấn (≥3 người ngoài nhóm, đúng người dùng) | Đạt theo hồ sơ cập nhật: 3 người ngoài nhóm, đúng đối tượng, kể tình huống trong 1 tháng qua, có ghi chép riêng | `evidence/interviews/P01.md`, `P02.md`, `P03.md` |
 | Khảo sát (≥20 người ngoài nhóm, đúng người dùng) | Đạt theo 26 phản hồi phù hợp và xác nhận ngoài nhóm của Dương | `evidence/survey/responses-anonymized.csv`, `evidence/survey/README.md` |
 
 ## 2. Số chính
@@ -68,7 +68,7 @@ Mã KS01–KS26 được gán theo thứ tự 26 phiếu giữ lại trong log k
 
 > “Lệnh gần nhất mình xem biểu đồ, ghi sẵn giá vào và mức thoát rồi mới mở app đặt lệnh. Mình làm quen rồi nên chỉ mất vài phút. Cái hơi bất tiện là phải chuyển qua lại giữa app xem biểu đồ và app đặt lệnh, nhưng lần đó mình vẫn kiểm tra đủ.”
 
-Nguồn: lời kể P01–P03 do Dương cung cấp; Dương xác nhận cả ba là nhà đầu tư cá nhân ngoài nhóm, được phỏng vấn trực tiếp lúc 18:00 ngày 26/11/2026. Đã lưu mỗi người một file tại `evidence/interviews/P01.md`, `P02.md`, `P03.md`. Theo hồ sơ hiện tại: P01 không nhớ thời điểm giao dịch, P02 ghi nhận tình huống trong 1 tháng qua, P03 ghi nhận tình huống ngoài 1 tháng qua. Nguồn phỏng vấn chưa đạt riêng ngưỡng 3 người kể tình huống trong tháng qua; được dùng để bổ sung ngữ cảnh cho nguồn khảo sát.
+Nguồn: lời kể P01–P03 do Dương cung cấp; Dương xác nhận cả ba là nhà đầu tư cá nhân ngoài nhóm, được phỏng vấn trực tiếp lúc 18:00 ngày 26/11/2026. Đã lưu mỗi người một file tại `evidence/interviews/P01.md`, `P02.md`, `P03.md`. Theo hồ sơ Dương cập nhật: P01 kể giao dịch 1 tuần trước buổi phỏng vấn; P02 và P03 xác nhận giao dịch trong 1 tháng qua, chưa cung cấp ngày cụ thể. Nguồn phỏng vấn đáp ứng ngưỡng 3 người ngoài nhóm, đúng đối tượng, kể tình huống trong tháng qua và có ghi chép riêng.
 
 ## 4. Các nguồn có khớp nhau không
 
