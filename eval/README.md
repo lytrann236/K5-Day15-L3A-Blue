@@ -70,6 +70,12 @@ Lượt 3 → 4: xem `eval/report.md` §3b (nguyên nhân + cách sửa). Lượ
 
 → Hệ thống **tất định ở mức rủi ro** trên bộ 26 câu khi chạy lại cùng cấu hình: 21 câu có mức thì không câu nào đổi mức, 5 câu không có mức thì không câu nào bị xếp mức oan, không câu nào trượt. Token **vào** giống hệt từng câu (2.382/câu, prompt giống nhau); token **ra** lệch nhẹ vì câu trả lời dài/ngắn khác nhau, **không** phải vì logic khác. Chi tiết: `eval/report.md` §3c.
 
+### Độ lặp lại ở model thứ hai — đã thử, bị chặn bởi nhà cung cấp
+
+Provider hiện tại (`https://api.vietapi.tech`) **chỉ phục vụ `glm-5.2`**. Probe 4 model (`gemini-3.5-flash-lite` · `gemini-3.1-flash-lite` · `gemini-2.5-flash` · `claude-haiku-4-5`) ở **cả 2 định dạng** (Anthropic `/v1/messages` + OpenAI `/chat/completions`) với **cả 2 khoá** → đều trả `HTTP 503` code `model_not_found` (*"No available channel for model … under group daily_payg (distributor)"*). Provider khác đã chết: `ckey` HTTP 402 (hết balance) · `api.vietapi.ai` không resolve DNS · `deepseek-v4.1-flash*` HTTP 429.
+
+→ **Không chạy được** lượt lặp ở model thứ hai. Đã ghi nhận để làm sau; **không ảnh hưởng R4** vì độ lặp lại ở cùng cấu hình cuối đã đo 26/26 (bảng trên). Chi tiết: `eval/report.md` §4.
+
 ## 6. Lỗi chính
 
 Xem `eval/report.md` §2 (3 nhóm lỗi có tên + ≥3 lỗi cụ thể có input/output/vì sao sai) và §3b (lỗi kỹ thuật lượt 3).
