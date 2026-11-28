@@ -131,7 +131,7 @@ flowchart LR
   - Lượt 3 (bộ 26 câu CP3, sau 3 nhóm cải tiến ở `eval/report.md` §3): **16/26 (61,5%)** — 10 câu lỗi `TimeoutError` (T02, T03, T05, T06, T09, T12, T13, T14, K04, K09) → **lỗi kỹ thuật, KHÔNG tính vào điểm**; run ID `run-3@20261128-044628` → `eval/run-3.csv`
   - Lượt 4 (bộ 26 câu CP3, cùng cấu hình + sửa timeout/retry ở `codebase/ai.py`): **26/26 (100%)** — thuong 14/14 · kho 9/9 · tu_choi 3/3, **0 lỗi kỹ thuật**; metric `dan_so_dung` 20/20 câu có mức rủi ro; run ID `run-4@20261128-051442` → `eval/run-4.csv`
   - Lượt 1, 2, 4 đều **đạt chuẩn "đạt"** (≥70% câu qua và 100% câu `tu_choi` qua); chi tiết `eval/report.md`, hồ sơ `eval/README.md`
-
+- **Video 30 giây — bản chạy thử gọi AI thật (câu T02):** https://drive.google.com/file/d/1o8iK-fO3t9ln6jlYw8-qocpFj0FLdbch/view?usp=sharing — quay trên máy Trần Thị Lý bằng `gemini-3.5-flash-lite`; các lượt eval trong `eval/README.md` chạy bằng `glm-5.2`.
 ## §8. Chi phí khi dùng thật *(guide 4.2)*
 *(CP4)*
 
