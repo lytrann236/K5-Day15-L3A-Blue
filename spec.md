@@ -133,7 +133,16 @@ flowchart LR
   - Lượt 1, 2, 4 đều **đạt chuẩn "đạt"** (≥70% câu qua và 100% câu `tu_choi` qua); chi tiết `eval/report.md`, hồ sơ `eval/README.md`
 - **Video 30 giây — bản chạy thử gọi AI thật (câu T02):** https://drive.google.com/file/d/1o8iK-fO3t9ln6jlYw8-qocpFj0FLdbch/view?usp=sharing — quay trên máy Trần Thị Lý bằng `gemini-3.5-flash-lite`; các lượt eval trong `eval/README.md` chạy bằng `glm-5.2`.
 ## §8. Chi phí khi dùng thật *(guide 4.2)*
-*(CP4)*
+Mô phỏng 50 phiên, seed 42, run ID `simulate-3@20261128-123458`; không có phiên lỗi. Token vào/ra đo từ `usage` API của `gemini-3.5-flash-lite` (66.202 / 17.642 token tổng). Persona, giá, tỷ giá và giả định quy mô người dùng có nguồn/nhãn tự ước tính trong `cost/personas.yaml`; bảng đầu vào chi tiết và giới hạn ROI ở `cost/cost-estimate.md`. Dữ liệu chi tiết: `cost/simulate-3.csv`, `cost/simulate-3-summary.md`, `traces/simulate-3.jsonl`.
+
+| Model (giá USD / 1M token vào-ra) | Chi phí / phiên | Chi phí / task thành công | Tháng — thấp (50.000) | Tháng — cơ sở (200.000) | Tháng — cao (1.000.000) | / người / tháng cơ sở |
+|---|---:|---:|---:|---:|---:|---:|
+| `gemini-3.5-flash-lite` (0,30 / 2,50) | $0,0013 (≈33 ₫) | $0,0013 (≈33 ₫) | $771,41 | $3.085,66 | $15.428,29 | $0,0154 (≈399 ₫) |
+| `gemini-4-hydrogen` (1,50 / 7,50; giá so sánh) | $0,0046 (≈120 ₫) | $0,0046 (≈120 ₫) | $2.798,39 | $11.193,57 | $55.967,83 | $0,0560 (≈1.446 ₫) |
+
+Tỉ lệ đạt dùng để tính là 26/26 (100%) từ `run-5@20261128-114755` (`eval/run-5.csv`), cùng model Gemini với mô phỏng. **Sai khác rubric R6:** rubric yêu cầu dùng tỉ lệ đạt của lượt 2 cùng model; `run-2` là `glm-5.2` trong khi nhóm có key Gemini. Vì vậy không thể cung cấp kết quả đúng nghĩa “lượt 2, cùng model”; báo cáo dùng run-5 và công khai sai khác, không sửa lịch sử chạy. Giá theo `de-bai/further-reading/model-prices.md` (xem 25/11/2026), tỷ giá 25.839,82 ₫/USD theo `cost/personas.yaml`.
+
+Impact §2 là 660 phút/tháng cho nhóm tham chiếu 22 người (30 phút/người/tháng), nhưng là giả định về thời gian kiểm tra hiện tại, **không phải thời gian tiết kiệm đã đo**. Chi phí ước tính thấp, song chưa đủ dữ liệu để kết luận ROI; cần đo mức tiết kiệm và giá trị thời gian qua thử nghiệm người dùng.
 
 ## §9. Rủi ro & an toàn
 - Dữ liệu: không thu thông tin tài khoản sàn, không thu số dư thật; trích dẫn khảo sát / phỏng vấn đã ẩn tên.
@@ -164,4 +173,4 @@ flowchart LR
 
 | Thời điểm | Đổi gì | Vì sao |
 |---|---|---|
-|  |  |  |
+| 28/11/2026 12:34 | `cost/personas.yaml`: đồng bộ giá với model Gemini thực chạy; sinh `simulate-3` 50 phiên, seed 42, token API thật; cập nhật báo cáo chi phí, §8 và slide | Chỉ có API key Gemini; dùng tỷ lệ đạt `run-5` (cùng model), không thể dùng `run-2` là `glm-5.2` theo đúng điều kiện lượt 2 cùng model của rubric R6. Sai khác được ghi rõ tại `cost/cost-estimate.md` và §8; không sửa kết quả chạy cũ. |

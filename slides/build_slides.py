@@ -303,9 +303,9 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
   <div><div class="note"><b>3 kịch bản người dùng</b> (từ <code>cost/personas.yaml</code>): {users_txt} người.
   Persona chia theo tỉ lệ: <code>dung_it</code> 0,5 (4 lượt/phiên) · <code>dung_vua</code> 0,3 (10 lượt) · <code>dung_nhieu</code> 0,2 (20 lượt).
   50 phiên, seed 42.</div></div>
-  <div><div class="note"><b>Giá dùng để tính</b> (2 mức, nguồn <code>de-bai/further-reading/model-prices.md</code>, xem 25/11/2026):
-  <code>gemini-3.1-flash-lite</code> 0,25/1,50 $ mỗi 1M token · <code>gemini-4-hydrogen</code> 1,50/7,50 $.
-  Token đo trên model <code>glm-5.2</code> → số token thật có thể lệch, đã ghi rõ trong <code>cost/cost-estimate.md</code>.</div></div>
+  <div><div class="note"><b>Giá dùng để tính</b> (nguồn <code>de-bai/further-reading/model-prices.md</code>, xem 25/11/2026):
+  <code>gemini-3.5-flash-lite</code> 0,30/2,50 $ mỗi 1M token · <code>gemini-4-hydrogen</code> 1,50/7,50 $.
+  Token đo trên Gemini 3.5 Flash-Lite. Tỉ lệ đạt lấy từ <code>run-5</code> cùng model; R6 yêu cầu lượt 2 cùng model nhưng <code>run-2</code> dùng GLM-5.2, nên đây là sai khác rubric đã công khai trong báo cáo.</div></div>
 </div>
 {cost_note}
 """
@@ -424,7 +424,7 @@ code { font-family: Consolas, monospace; background:#f0f3f6; padding: 0 3px; bor
 
     out = os.path.join(ROOT, "slides", "slides.html")
     with open(out, "w", encoding="utf-8") as f:
-        f.write("\n".join(html))
+        f.write("\n".join(line.rstrip() for line in "\n".join(html).splitlines()))
     print("Đã ghi %s (%d trang)" % (os.path.relpath(out, ROOT), len(pages)))
     for i, t in enumerate(titles, 1):
         print("  %d. %s" % (i, t))
