@@ -1,0 +1,37 @@
+﻿response_id,sample_id,included,Bạn đã tự đặt lệnh crypto bằng tiền thật được bao lâu?,Lần gần nhất bạn tự đặt lệnh crypto là khi nào?,"Trong 30 ngày qua, bạn tự đặt khoảng bao nhiêu lệnh crypto?",Điều gì ảnh hưởng nhiều nhất đến quyết định đặt lệnh lần đó?,"Trước khi đặt lệnh đó, bạn đã xem hoặc kiểm tra những gì? Nếu chọn “Không kiểm tra gì” hoặc “Không nhớ”, chỉ chọn đáp án đó.","Lần đó, bạn dành khoảng bao lâu để kiểm tra thông tin trước khi đặt lệnh?","Trước khi đặt lệnh đó, bạn đã xác định mức giá sẽ thoát nếu lệnh đi ngược dự kiến chưa?","Sau lần giao dịch đó, bạn có muốn làm khác đi bước nào trước khi đặt lệnh không? Nếu có, đó là bước nào và vì sao? Vui lòng bỏ qua thông tin nhận diện.","Trong 30 ngày qua, có bao nhiêu lần bạn đặt lệnh vì sợ bỏ lỡ cơ hội?"
+R01,,0,Chưa từng đặt,,,,,,,,
+R02,,0,Chưa từng đặt,,,,,,,,
+R03,KS01,1,Dưới 6 tháng,Trong 7 ngày qua,4–10,"Tin tức, bài đăng hoặc ý kiến của người khác",Mức lỗ có thể chịu,Không kiểm tra,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",,Không nhớ
+R04,,0,Chưa từng đặt,,,,,,,,
+R05,,0,Chưa từng đặt,,,,,,,,
+R06,KS02,1,Dưới 6 tháng,Trong 7 ngày qua,1–3,Đã có kế hoạch từ trước,Mức giá sẽ thoát nếu lệnh đi ngược dự kiến,Dưới 1 phút,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",,2–3
+R07,,0,Từ 2 năm trở lên,,,,,,,,
+R08,KS03,1,Từ 6 tháng đến dưới 1 năm,Trong 7 ngày qua,4–10,Giá vừa tăng hoặc giảm mạnh,"Giá và biểu đồ, Mức lỗ có thể chịu, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Dưới 1 phút,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",,4 lần trở lên
+R09,,0,Chưa từng đặt,,,,,,,,
+R10,,0,Chưa từng đặt,,,,,,,,
+R11,KS04,1,Từ 1 năm đến dưới 2 năm,Không nhớ,0.0,Giá vừa tăng hoặc giảm mạnh,Không nhớ,Trên 15 phút,Không nhớ,,0.0
+R12,KS05,1,Từ 1 năm đến dưới 2 năm,Từ 8–30 ngày trước,11–20,Giá vừa tăng hoặc giảm mạnh,"Khối lượng định giao dịch, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Từ 1 đến dưới 5 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,1.0
+R13,KS06,1,Dưới 6 tháng,Hơn 30 ngày trước,0.0,Lo bỏ lỡ cơ hội,"Giá và biểu đồ, Tin tức hoặc bài đăng cộng đồng",Từ 5 đến 15 phút,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",,2–3
+R14,,0,Chưa từng đặt,,,,,,,,
+R15,,0,Chưa từng đặt,,,,,,,,
+R16,KS07,1,Từ 1 năm đến dưới 2 năm,Hơn 30 ngày trước,0.0,Đã có kế hoạch từ trước,"Giá và biểu đồ, Khối lượng định giao dịch, Mức lỗ có thể chịu, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Dưới 1 phút,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",khong,0.0
+R17,,0,Chưa từng đặt,,,,,,,,
+R18,KS08,1,Dưới 6 tháng,Không nhớ,4–10,"Tin tức, bài đăng hoặc ý kiến của người khác","Tin tức hoặc bài đăng cộng đồng, Khối lượng định giao dịch",Trên 15 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,1.0
+R19,KS09,1,Dưới 6 tháng,Hơn 30 ngày trước,1–3,Giá vừa tăng hoặc giảm mạnh,"Giá và biểu đồ, Khối lượng định giao dịch, Mức lỗ có thể chịu, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Trên 15 phút,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",,2–3
+R20,KS10,1,Từ 1 năm đến dưới 2 năm,Không nhớ,1–3,Lo bỏ lỡ cơ hội,"Giá và biểu đồ, Tin tức hoặc bài đăng cộng đồng, Khối lượng định giao dịch, Mức lỗ có thể chịu",Trên 15 phút,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",mình cần có trợ lý để hỗ trợ ra quyết định,2–3
+R21,KS11,1,Từ 1 năm đến dưới 2 năm,Trong 7 ngày qua,4–10,Tín hiệu từ biểu đồ hoặc chỉ báo,"Khối lượng định giao dịch, Khác",Dưới 1 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,1.0
+R22,KS12,1,Dưới 6 tháng,Từ 8–30 ngày trước,4–10,"Tin tức, bài đăng hoặc ý kiến của người khác","Giá và biểu đồ, Khối lượng định giao dịch, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Từ 5 đến 15 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,2–3
+R23,KS13,1,Từ 6 tháng đến dưới 1 năm,Hơn 30 ngày trước,1–3,Đã có kế hoạch từ trước,"Giá và biểu đồ, Tin tức hoặc bài đăng cộng đồng",Dưới 1 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,4 lần trở lên
+R24,KS14,1,Từ 1 năm đến dưới 2 năm,Từ 8–30 ngày trước,4–10,Lo bỏ lỡ cơ hội,"Mức lỗ có thể chịu, Không kiểm tra gì",Từ 5 đến 15 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,1.0
+R25,KS15,1,Từ 6 tháng đến dưới 1 năm,Từ 8–30 ngày trước,11–20,"Tin tức, bài đăng hoặc ý kiến của người khác","Mức lỗ có thể chịu, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Từ 5 đến 15 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,2–3
+R26,KS16,1,Từ 6 tháng đến dưới 1 năm,Từ 8–30 ngày trước,4–10,Lo bỏ lỡ cơ hội,Khối lượng định giao dịch,Từ 1 đến dưới 5 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,4 lần trở lên
+R27,KS17,1,Từ 6 tháng đến dưới 1 năm,Từ 8–30 ngày trước,11–20,Tín hiệu từ biểu đồ hoặc chỉ báo,"Tin tức hoặc bài đăng cộng đồng, Khác",Không nhớ,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,2–3
+R28,KS18,1,Dưới 6 tháng,Trong 7 ngày qua,1–3,Giá vừa tăng hoặc giảm mạnh,"Giá và biểu đồ, Mức lỗ có thể chịu",Từ 1 đến dưới 5 phút,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",,1.0
+R29,KS19,1,Từ 6 tháng đến dưới 1 năm,Hơn 30 ngày trước,4–10,Giá vừa tăng hoặc giảm mạnh,"Tin tức hoặc bài đăng cộng đồng, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Dưới 1 phút,Chưa xác định mức giá cụ thể,,2–3
+R30,KS20,1,Từ 6 tháng đến dưới 1 năm,Hơn 30 ngày trước,11–20,Lo bỏ lỡ cơ hội,"Tin tức hoặc bài đăng cộng đồng, Khối lượng định giao dịch, Mức lỗ có thể chịu, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Từ 5 đến 15 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,1.0
+R31,KS21,1,Từ 6 tháng đến dưới 1 năm,Trong 7 ngày qua,Trên 20,Giá vừa tăng hoặc giảm mạnh,"Khối lượng định giao dịch, Khác",Từ 5 đến 15 phút,"Có, đã đặt lệnh cắt lỗ khi vào lệnh",,2–3
+R32,KS22,1,Dưới 6 tháng,Từ 8–30 ngày trước,4–10,Lo bỏ lỡ cơ hội,Mức lỗ có thể chịu,Từ 5 đến 15 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,2–3
+R33,KS23,1,Từ 1 năm đến dưới 2 năm,Từ 8–30 ngày trước,Trên 20,Lo bỏ lỡ cơ hội,"Tin tức hoặc bài đăng cộng đồng, Mức giá sẽ thoát nếu lệnh đi ngược dự kiến",Từ 1 đến dưới 5 phút,"Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh",,4 lần trở lên
+R34,KS24,1,Dưới 6 tháng,Từ 8–30 ngày trước,4–10,Tín hiệu từ biểu đồ hoặc chỉ báo,Mức lỗ có thể chịu,Từ 1 đến dưới 5 phút,Chưa xác định mức giá cụ thể,,Không nhớ
+R35,KS25,1,Dưới 6 tháng,Từ 8–30 ngày trước,4–10,Tín hiệu từ biểu đồ hoặc chỉ báo,Mức lỗ có thể chịu,Từ 1 đến dưới 5 phút,Chưa xác định mức giá cụ thể,,1.0
+R36,KS26,1,Từ 6 tháng đến dưới 1 năm,Trong 7 ngày qua,4–10,Tín hiệu từ biểu đồ hoặc chỉ báo,Mức lỗ có thể chịu,Từ 1 đến dưới 5 phút,Chưa xác định mức giá cụ thể,,1.0

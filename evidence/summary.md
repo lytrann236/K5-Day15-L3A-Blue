@@ -1,28 +1,34 @@
-  # Tổng hợp bằng chứng pain
+# Tổng hợp bằng chứng pain
 
 > Điền ở guide bước 1.2, xong trước **CP3 10:00 Thứ Bảy 28/11**. Chấm ở rubric R1.
 > Ba nguồn ngang nhau — tối thiểu **≥1 nguồn đạt ngưỡng**. Mạnh nhất: đào data ra insight → hỏi người dùng để kiểm lại (hoặc ngược lại).
 
 ## 1. Nguồn đã dùng
 
+### Cập nhật ngày 28/11/2026 — bản khảo sát mới nhất
+
+- Nguồn: `Khảo sát thói quen kiểm tra trước khi đặt lệnh crypto _ Nhóm Blue (Câu trả lời)2.xlsx`, do nhóm cung cấp, lưu ở thư mục cha của repo. Không thay đổi file gốc.
+- Có **36 phản hồi**. Theo tiêu chí kinh nghiệm dưới 2 năm: loại 9 người chưa từng đặt lệnh và 1 người từ 2 năm trở lên, còn **26 phản hồi đúng tiêu chí kinh nghiệm** (10 dưới 6 tháng, 9 từ 6 tháng đến dưới 1 năm, 7 từ 1 năm đến dưới 2 năm). Gán KS01–KS26 theo thứ tự các phản hồi được giữ lại.
+- Câu 7: **9/26** đã đặt cắt lỗ khi vào lệnh; **12/26** đã xác định mức thoát nhưng chưa đặt cắt lỗ; **4/26** chưa xác định mức giá cụ thể; **1/26** không nhớ. Tổng cộng **16/26** chưa đặt cắt lỗ hoặc chưa xác định mức thoát; hai hành vi được phân biệt, không coi là cùng một nguyên nhân.
+- Câu 9: **22/26** báo ít nhất một lần vào lệnh vì sợ bỏ lỡ trong 30 ngày qua; **2/26** báo 0 lần; **2/26** không nhớ. Đây là số tự báo cáo chưa loại các phản hồi mâu thuẫn, không suy rộng ra toàn bộ nhà đầu tư.
+- Có **21/26** người sẵn lòng trao đổi thêm. Dương xác nhận người trả lời khảo sát là người ngoài nhóm. Đã lưu log ẩn danh tại `evidence/survey/responses-anonymized.csv` và hướng dẫn đối chiếu tại `evidence/survey/README.md`. Khảo sát đáp ứng ngưỡng số lượng theo hồ sơ nhóm cung cấp; chưa có xác minh độc lập không trùng người do form không thu thông tin định danh.
+- Giới hạn chất lượng: KS01 chọn thời gian “Không kiểm tra” nhưng ở câu trước có chọn “Mức lỗ có thể chịu”. KS06 báo giao dịch gần nhất hơn 30 ngày trước và 0 lệnh trong 30 ngày qua, nhưng vẫn báo có lần vào lệnh vì sợ bỏ lỡ trong cùng kỳ. KS09, KS13, KS19 và KS20 ghi giao dịch gần nhất hơn 30 ngày trước nhưng đồng thời báo có giao dịch trong 30 ngày qua. KS14 chọn cả “Mức lỗ có thể chịu” và “Không kiểm tra gì” dù câu hỏi yêu cầu chỉ chọn riêng phương án không kiểm tra. Giữ nguyên dữ liệu và ghi nhận để hỏi lại, không tự sửa hoặc âm thầm loại phản hồi.
+- Kết luận cập nhật: dữ liệu bổ sung cho thấy cần phân biệt rõ chưa xác định mức thoát và đã xác định nhưng chưa đặt cắt lỗ. Chưa chứng minh công cụ kiểm tra trước lệnh sẽ giúp người dùng tuân thủ kế hoạch sau khi vào lệnh; cần phỏng vấn để kiểm lại nguyên nhân.
+
 - Link Google Form khảo sát do nhóm cung cấp: [Form khảo sát](https://docs.google.com/forms/d/e/1FAIpQLSe7hTPWk5RsTHOFn9AzoK6KGiVB9h3bDMPAw3p6qHW9CK2hWA/formResponse).
-- Bản xuất kết quả do nhóm cung cấp: `Khảo sát thói quen kiểm tra trước khi đặt lệnh crypto _ Nhóm Blue (Câu trả lời).xlsx` (nằm tại thư mục cha của repo). Đã đọc và đối chiếu ngày 27/11/2026: 20 phản hồi, 11 cột. File gốc được giữ nguyên ngoài repo; log những gì đã xác nhận được nằm ở `evidence/survey/log.md` (chưa có `results.csv` đầy đủ vì bản xuất không có trong working copy — ghi rõ trong log).
-- Cách chọn mẫu phân tích: giữ người có kinh nghiệm từ dưới 6 tháng đến dưới 2 năm, theo thứ tự dòng trong file; loại 9 người chưa từng đặt lệnh và 1 người từ 2 năm trở lên. Còn 10 phản hồi, gán KS01–KS10. Chưa có trường xác nhận người trả lời ngoài nhóm.
-- Đối chiếu file gốc: câu 7 có 7/10 đã đặt cắt lỗ, 2/10 xác định mức thoát nhưng chưa đặt cắt lỗ, 1/10 không nhớ; câu 9 có 7/10 báo ít nhất một lần sợ bỏ lỡ, 2/10 không lần nào, 1/10 không nhớ. Có 5/10 người sẵn lòng trao đổi thêm. Các số này khớp phần tổng hợp bên dưới.
-- Kiểm tra chất lượng bổ sung: KS01 chọn thời gian “Không kiểm tra” nhưng ở câu trước có chọn “Mức lỗ có thể chịu”; KS09 ghi lệnh gần nhất hơn 30 ngày trước nhưng báo 1–3 lệnh trong 30 ngày qua. Giữ nguyên phản hồi gốc và ghi nhận mâu thuẫn, không tự sửa câu trả lời.
 
 | Nguồn | Đạt ngưỡng? | File |
 |---|---|---|
-| Đào data (x/N, %, cách đếm chạy lại được, ≥5 ví dụ) | ☑ — đủ x/N + %, script trong repo, 10 ví dụ có nguồn. **Tín hiệu pain trong review yếu** (P1–P4 chỉ 4/903); nguồn định lượng chính về hành vi người dùng là khảo sát | `evidence/data-mining.md` + `evidence/count_reviews.py` + `evidence/count_market.py` |
-| Phỏng vấn (≥3 người ngoài nhóm, đúng người dùng) | ☐ — có 3 lời kể nhưng **chưa có ngày phỏng vấn, chưa xác nhận người ngoài nhóm, chưa xác nhận sự kiện trong 1 tháng qua** | `evidence/interviews/P1.md`… |
-| Khảo sát (≥20 người ngoài nhóm, đúng người dùng) | ☐ — có 20 phiếu nhưng **chưa xác nhận người ngoài nhóm**, chỉ giữ 10 phiếu đúng đối tượng và **chưa có log ẩn danh trong `evidence/survey/`** | `evidence/survey/` |
+| Đào data (x/N, %, cách đếm chạy lại được, ≥5 ví dụ) | Nhóm đã bổ sung nguồn công khai và script; xem phạm vi, giới hạn trong báo cáo riêng | `evidence/data-mining.md`, `evidence/count_reviews.py`, `evidence/count_market.py` |
+| Phỏng vấn (≥3 người ngoài nhóm, đúng người dùng) | Đã xác nhận 3 người ngoài nhóm; chưa xác nhận tình huống trong 1 tháng qua | `evidence/interviews/P01.md`, `P02.md`, `P03.md` |
+| Khảo sát (≥20 người ngoài nhóm, đúng người dùng) | Đạt theo 26 phản hồi phù hợp và xác nhận ngoài nhóm của Dương | `evidence/survey/responses-anonymized.csv`, `evidence/survey/README.md` |
 
 ## 2. Số chính
 
 - Đào data: 2 tập công khai, đều chạy lại được bằng script trong repo (`evidence/count_reviews.py`, `evidence/count_market.py`). **D1 — review Google Play: 46 app, 912 review thô → N = 903 review** (loại 1 boilerplate + 8 review template trùng giữa nhiều app). Nhãn: P1 FOMO 2/903 (0,22%) · P2 không stop-loss 2/903 (0,22%) · P3 bán thảm họa 0/903 · P4 không kế hoạch 0/903 · S1 có nhắc stop-loss 22/903 (2,44%) · S2 đuổi giá 2/903 (0,22%) · S3 nhắc lỗ/mất tiền 48/903 (5,32%) · S4 tự nhận là người mới 62/903 (6,87%) · S5 đòn bẩy/margin 20/903 (2,21%). **D2 — số liệu thị trường (ghim 2026-11-27T00:00Z):** cờ biến động >10% 18/529 cặp (3,40%) · Fear & Greed cực đoan 14/30 ngày (46,67%, toàn bộ là Extreme Fear) · |funding| > 0,05% 3.712/86.059 sự kiện (4,31%) = 233/522 hợp đồng từng chạm ngưỡng (44,64%). Chi tiết, cách chọn mẫu và 10 ví dụ có nguồn: `evidence/data-mining.md`.
-- Phỏng vấn: Nhóm đã phỏng vấn 3 người có dưới 2 năm kinh nghiệm tự giao dịch crypto. Kết quả được tổng hợp từ ghi chép của từng buổi.
-- Khảo sát: Thu 20 phiếu, giữ 10 phiếu theo tiêu chí kinh nghiệm giao dịch. Ở câu 7, 7/10 người cho biết đã đặt lệnh cắt lỗ khi vào lệnh gần nhất, 2/10 đã xác định mức thoát nhưng chưa đặt lệnh cắt lỗ, và 1/10 không nhớ. Không có phiếu nào chọn “Chưa xác định mức giá cụ thể”.
-- Ở câu 9, 7/10 người tự báo cáo từng đặt lệnh vì sợ bỏ lỡ cơ hội trong 30 ngày qua, 2/10 chọn 0 lần và 1/10 không nhớ. Có 2 phiếu báo đã vào lệnh vì sợ bỏ lỡ trong 30 ngày qua nhưng lại ghi lệnh gần nhất cách hơn 30 ngày. Nếu loại 2 phiếu mâu thuẫn và 1 phiếu không nhớ ở chỉ số này, còn 5/7 người báo có hành vi đó.
+- Phỏng vấn: Có 3 lời kể P01–P03 do nhóm cung cấp. P01 chưa xác định mức thoát khi mua; P02 đã nghĩ mức cắt lỗ nhưng chưa đặt lệnh và trì hoãn bán khi giá chạm mức đó; P03 lên kế hoạch và kiểm tra đủ. Có 2/3 người kể tình huống thiếu kế hoạch thoát hoặc chưa thực hiện đúng mức thoát; không suy rộng ra toàn bộ nhà đầu tư.
+- Khảo sát: **36 phiếu thu được, 26 phiếu phù hợp tiêu chí phân tích**. Câu 7: **9/26** đã đặt cắt lỗ, **12/26** xác định mức thoát nhưng chưa đặt cắt lỗ, **4/26** chưa xác định mức giá cụ thể, **1/26** không nhớ.
+- Câu 9: **22/26** tự báo cáo ít nhất một lần vào lệnh vì sợ bỏ lỡ trong 30 ngày qua, **2/26** báo 0 lần, **2/26** không nhớ. Giữ nguyên mẫu số 26 và công khai các mâu thuẫn ở mục 1; đây không phải số đã hiệu chỉnh.
 
 
 Phỏng vấn nhiều vai thì đếm theo từng vai, không cộng chung.
@@ -46,7 +52,7 @@ Ví dụ nguyên văn từ các lựa chọn trong khảo sát:
 4. “Có, đã xác định mức giá nhưng chưa đặt lệnh cắt lỗ khi vào lệnh” — phiếu KS05, câu 7.
 5. “Trên 15 phút” — phiếu KS08, câu 6 về thời gian kiểm tra trước khi đặt lệnh.
 
-Mã KS01–KS10 được gán theo thứ tự 10 phiếu giữ lại trong bảng phản hồi. Bốn ví dụ cuối là phương án người tham gia đã chọn trong form.
+Mã KS01–KS26 được gán theo thứ tự 26 phiếu giữ lại trong log khảo sát. Bốn ví dụ cuối là phương án người tham gia đã chọn trong form.
 
 ### Phỏng vấn bổ sung do nhóm cung cấp
 
@@ -62,27 +68,23 @@ Mã KS01–KS10 được gán theo thứ tự 10 phiếu giữ lại trong bản
 
 > “Lệnh gần nhất mình xem biểu đồ, ghi sẵn giá vào và mức thoát rồi mới mở app đặt lệnh. Mình làm quen rồi nên chỉ mất vài phút. Cái hơi bất tiện là phải chuyển qua lại giữa app xem biểu đồ và app đặt lệnh, nhưng lần đó mình vẫn kiểm tra đủ.”
 
-Nguồn: lời kể P01–P03 do nhóm cung cấp. Chưa có ngày phỏng vấn, xác nhận người ngoài nhóm và thời điểm giao dịch trong 1 tháng qua; chưa đánh dấu nguồn phỏng vấn đạt ngưỡng.
+Nguồn: lời kể P01–P03 do Dương cung cấp; Dương xác nhận cả ba là nhà đầu tư cá nhân ngoài nhóm, được phỏng vấn trực tiếp lúc 18:00 ngày 26/11/2026. Đã lưu mỗi người một file tại `evidence/interviews/P01.md`, `P02.md`, `P03.md`. Theo hồ sơ hiện tại: P01 không nhớ thời điểm giao dịch, P02 ghi nhận tình huống trong 1 tháng qua, P03 ghi nhận tình huống ngoài 1 tháng qua. Nguồn phỏng vấn chưa đạt riêng ngưỡng 3 người kể tình huống trong tháng qua; được dùng để bổ sung ngữ cảnh cho nguồn khảo sát.
 
 ## 4. Các nguồn có khớp nhau không
 
-Khảo sát ghi nhận hành vi sợ bỏ lỡ cơ hội và trường hợp đã xác định mức thoát nhưng chưa đặt cắt lỗ; P01 và P02 mô tả cụ thể các tình huống này. P03 cho thấy người có thói quen lên kế hoạch vẫn kiểm tra đủ dù phải chuyển app. P01 chưa xác định mức thoát, trong khi không phiếu khảo sát nào chọn phương án này. Chưa biết ba người có thuộc mẫu khảo sát hay không, nên không gộp số đếm giữa hai nguồn.
+Khảo sát ghi nhận hành vi sợ bỏ lỡ cơ hội và trường hợp đã xác định mức thoát nhưng chưa đặt cắt lỗ; P01 và P02 mô tả cụ thể các tình huống này. P01 chưa xác định mức thoát, phù hợp với loại tình huống được 4/26 người trong khảo sát báo cáo. P03 cho thấy người có thói quen lên kế hoạch vẫn kiểm tra đủ dù phải chuyển app. Chưa biết ba người có thuộc mẫu khảo sát hay không, nên không gộp số đếm giữa hai nguồn. Lời kể hỗ trợ diễn giải, không chứng minh nguyên nhân cho toàn bộ mẫu.
 
-**Đào data dùng để kiểm lại 2 nguồn trên:**
-
-- **Khớp:** corpus review Google Play có 62/903 dòng tự nhận là người mới (6,87%) và 48/903 dòng nhắc lỗ/mất tiền (5,32%) — tỉ lệ người mới lớn trong cả corpus lẫn mẫu khảo sát giữ lại (đều là người dưới 2 năm). D1 cũng xác nhận pain "thiếu stop-loss" có thật trong lời văn thật (2/903 dòng: bot không có stop-loss; không đặt được mức cắt lỗ ngoài 0,3 USDT) — đúng với P02.
-- **Lệch, và đã giải thích:** khảo sát cho thấy 7/10 người **đã đặt lệnh cắt lỗ** ở lệnh gần nhất, còn corpus review chỉ có 22/903 dòng có chữ "stop-loss". → Review phản ánh **nỗ lực tìm/đặt stop-loss** (và phần lớn là khen tính năng của sàn), không phản ánh việc đặt lệnh thành công; mẫu review là **mẫu tự chọn của người đang bực**, lệch về phía phàn nàn. Số "x người" không suy ra được từ số review.
-- **Không kiểm được:** tần suất "bán thảm họa" và "không có kế hoạch" — 0/903 dòng; đây là hai pain mà dữ liệu công khai không đo được, phải dựa vào phỏng vấn/khảo sát.
-- **Bổ sung cho phía "giải pháp":** D2 đo được tần suất thật của 3 cờ thị trường (18/529 cặp biến động >10%; 14/30 ngày F&G cực đoan; 233/522 hợp đồng từng chạm ngưỡng funding) — đây là cơ sở định lượng cho ngưỡng cảnh báo trong `spec.md` §7, không phải bằng chứng pain của người dùng.
+Phần đào review mới của nhóm được giữ tại `evidence/data-mining.md`: mẫu review của nhiều app không tương đương mẫu nhà đầu tư dưới 2 năm, nên tỷ lệ khác khảo sát không tự động là mâu thuẫn. Số liệu thị trường mô tả bối cảnh/cờ rủi ro, không phải bằng chứng trực tiếp về hành vi hay thiệt hại của người dùng.
 
 ## 5. Kết luận
 
-Giả thuyết ở `evidence/hypothesis.md`: **cần điều chỉnh**. Khảo sát ban đầu ghi nhận hành vi vào lệnh vì sợ bỏ lỡ cơ hội, nhưng 9/10 người nói đã xác định mức thoát ở lệnh gần nhất. Trong số đó, 2 người đã xác định mức thoát nhưng chưa đặt lệnh cắt lỗ khi vào lệnh.
+Nguồn khảo sát đáp ứng ngưỡng tối thiểu theo 26 phản hồi phù hợp, xác nhận ngoài nhóm của Dương và log từng câu trả lời. Trong mẫu, 12/26 người đã xác định mức thoát nhưng chưa đặt cắt lỗ, 4/26 chưa xác định mức thoát và 9/26 đã đặt cắt lỗ. Cần phân biệt việc lập kế hoạch, đặt lệnh và tuân thủ kế hoạch; không kết luận mọi nhà đầu tư đều thiếu kế hoạch. `evidence/hypothesis.md` đã bổ sung ngày 28/11 từ giả thuyết được nêu trong Canvas, sau khi xem dữ liệu; không có ngưỡng kiểm chứng được ghi trước thu thập để kết luận giả thuyết đạt hay không đạt.
 
-Điều vẫn chưa biết: Khi giá biến động nhanh, người dùng khó nhất ở bước xác định mức thoát, đặt lệnh cắt lỗ hay thực hiện đúng kế hoạch đã đặt ra? Mẫu hiện có 10/20 phản hồi đúng đối tượng theo mục tiêu nhóm đặt ra.
+Điều vẫn chưa biết: Khi giá biến động nhanh, người dùng khó nhất ở bước xác định mức thoát, đặt lệnh cắt lỗ hay thực hiện đúng kế hoạch đã đặt ra? Chưa đo mức thiệt hại hoặc chứng minh công cụ kiểm tra trước lệnh giúp thay đổi hành vi. Kết quả chỉ mô tả mẫu khảo sát tự báo cáo, không đại diện toàn bộ nhà đầu tư.
 
-## Lịch hẹn (dùng cho CP2 — chỉ ghi vai và giờ, không tên)
+## Tiến độ phỏng vấn và trao đổi thêm
 
 | Vai | Giờ hẹn | Đã xong? |
 | :-- | :-- | :-- |
-| Người tự giao dịch crypto dưới 2 năm | 5 người chọn sẵn lòng trao đổi, chưa có giờ hẹn xác nhận | Chưa |
+| P01–P03, nhà đầu tư cá nhân ngoài nhóm | 18:00 ngày 26/11/2026, gặp trực tiếp | Đã phỏng vấn, có hồ sơ riêng |
+| Người tham gia khảo sát phù hợp tiêu chí | 21 người sẵn lòng trao đổi thêm; chưa có lịch hẹn mới được xác nhận | Chưa xác nhận đã thực hiện trao đổi thêm với các phiếu này |

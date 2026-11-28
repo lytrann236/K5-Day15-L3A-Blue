@@ -95,6 +95,8 @@ Nhóm dùng stack khác (Node, Streamlit, notebook…): sửa hàm `run_app()` t
 
 Nhóm dùng **Claude (coding agent)** để viết và sửa phần lặp của bản chạy thử (`codebase/ai.py`, `tools.py`, `agent.py`), soạn bộ câu thử + bộ chấm (`eval/`), và đọc log trace để tìm câu lỗi; nhóm dùng **mô hình `glm-5.2`** ở bước quyết định trung tâm (xếp mức rủi ro + viết lý do dẫn số). Mỗi phần AI sinh ra đều do thành viên phụ trách **đọc lại và kiểm chứng bằng lệnh thật** (`python run.py check`, `python -m unittest discover -s tests`, `python run.py score eval/run-N.csv`); nhóm **không** để AI sửa cột `expected` của bộ câu thử và không tự khẳng định nguồn bằng chứng nào chưa được xác nhận. Chi tiết từng dòng: [docs/ai-usage.md](docs/ai-usage.md).
 
+Dương dùng ChatGPT/Codex hỗ trợ đọc kết quả khảo sát, tạo log ẩn danh và biên soạn hồ sơ từ phỏng vấn thật do Dương cung cấp; Dương xác nhận thông tin thực tế, các số liệu và giới hạn được ghi kèm nguồn.
+
 ## File mẫu — điền ở bước nào
 
 | File | Điền ở bước guide | Mốc |
