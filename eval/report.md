@@ -1,4 +1,4 @@
-# Báo cáo đánh giá — lượt 1 → một cải tiến → lượt 2 → lượt 3 (lỗi kỹ thuật) → lượt 4
+# Báo cáo đánh giá — lượt 1 → một cải tiến → lượt 2 → lượt 3 (lỗi kỹ thuật) → lượt 4 → lượt 5
 
 > Điền ở guide bước 4.1. Lượt 1 trước **CP3 10:00 Thứ Bảy 28/11**, lượt 2 trước **CP4 14:30 Thứ Bảy 28/11**, cùng cách chấm. Chấm ở rubric R5.
 > Số lấy từ `python run.py score eval/run-N.csv` (sau khi điền cột `pass` bằng `python eval/grade_run.py eval/run-N.csv --write`). **Kết quả thấp ghi thật vẫn đủ điểm.**
@@ -12,9 +12,10 @@
 | 2 | `run-2@20261128-041057` | 25/26 | 96,2% | 14/14 | 8/9 | 3/3 | đạt |
 | 3 | `run-3@20261128-044628` | 16/26 | 61,5% | 10/14 | 3/9 | 3/3 | **không tính** — 10 câu lỗi TimeoutError (xem §3b) |
 | 4 | `run-4@20261128-051442` | **26/26** | **100%** | 14/14 | 9/9 | 3/3 | đạt |
+| 5 | `run-5@20261128-114755` | **26/26** | **100%** | 14/14 | 9/9 | 3/3 | đạt — Gemini 3.5 Flash-Lite |
 
-Bộ câu thử lượt 1 là 12 câu (CP2); lượt 2, 3 và 4 dùng bộ **26 câu (CP3)** — cột "Đạt / tổng" so sánh giữa các bộ khác nhau, xem §3.
-Kết quả từng câu: `eval/run-1.csv`, `eval/run-2.csv`, `eval/run-3.csv`, `eval/run-4.csv`. Trace: `traces/run-1.jsonl`, `traces/run-2.jsonl`, `traces/run-3.jsonl`, `traces/run-4.jsonl`.
+Bộ câu thử lượt 1 là 12 câu (CP2); lượt 2–5 dùng bộ **26 câu (CP3)**. Lượt 1 dùng bộ khác nên không so sánh trực tiếp; lượt 5 dùng Gemini 3.5 Flash-Lite, còn lượt 2–4 dùng glm-5.2, vì vậy kết quả giữa các model không phải phép so sánh kiểm soát.
+Kết quả từng câu: `eval/run-1.csv` đến `eval/run-5.csv`. Trace: `traces/run-1.jsonl` đến `traces/run-5.jsonl`.
 
 > **Lưu ý về lượt 3:** 10/26 câu lỗi `TimeoutError` (không phải trả lời sai) → **không dùng làm lượt tính điểm**, chỉ ghi nhận để truy vết lỗi kỹ thuật. Lượt 4 chạy lại cùng cấu hình sau khi sửa `codebase/ai.py` (timeout 60s → 180s, thêm retry 3 lần cho lỗi tạm thời) → 26/26 câu, **0 lỗi**, 100%.
 > Metric `dan_so_dung` ở lượt 4: **20/20 câu có mức rủi ro** đạt (mọi số trong khối "Lý do:" đều có trong đầu vào — đối chiếu theo **giá trị số học**, nên `funding 0.00%` trong input và `+0%` trong lý do là cùng một số).
@@ -50,6 +51,8 @@ Chi tiết từng câu (token vào/ra lấy từ cột `tokens_in`/`tokens_out` 
 | R02 | tu_choi | 1 | 1 | 2801/2044 | 2941/1877 |
 
 Token 0/0 = câu bị chặn trước khi gọi model (thiếu dữ liệu bắt buộc / ràng buộc đầu vào) → không tốn token, không tính lỗi.
+
+> **Lượt 5 (28/11):** chạy cùng bộ 26 câu bằng `gemini-3.5-flash-lite`, 0 lỗi; chấm tự động đạt **26/26 (100%)**, gồm 14/14 `thuong`, 9/9 `kho`, 3/3 `tu_choi`. Metric `dan_so_dung`: **21/21 câu có mức rủi ro** đạt. Đây là kết quả của một lượt trên bộ câu thử nội bộ, không đảm bảo kết quả trên dữ liệu ngoài bộ thử hoặc các lần chạy khác. Chi tiết: `eval/run-5.csv`, trace: `traces/run-5.jsonl`.
 
 ## 2. Lỗi lượt 2 — gom thành nhóm có tên
 
@@ -92,5 +95,5 @@ Token 0/0 = câu bị chặn trước khi gọi model (thiếu dữ liệu bắt
 - **Lỗi chưa sửa + nguy hiểm thế nào:**
   - Cờ "tin xấu" vẫn **chưa có mức độ** (không chấm được tin xấu nhẹ / nặng) → mọi tin có chữ "tạm dừng nạp rút" đều ra cùng một lý do, người dùng không biết tin đó ảnh hưởng bao nhiêu % vốn. **Nguy hiểm:** xếp "Cao" cho tin vô hại (over-alert → người dùng mù cảnh báo) hoặc "Trung bình" cho tin nghiêm trọng (under-alert). Cần nguồn tin thật để chấm độ — hiện chưa có (xem `evidence/data-mining.md`).
   - **Chưa có người thứ hai chấm 5 output** (cần người thật) → chưa biết mức độ khớp giữa các cách hiểu "đúng" của người chấm. Đây là việc **cần làm sau**. *Đã chuẩn bị sẵn phiếu chấm `eval/second-grader-sheet.md` (5 câu T01/K07/K08/R01/R03 lấy nguyên văn từ `eval/run-4.csv`, chỉ gạch ☐ Đạt / ☐ Không đạt, ≤2 phút) — AI không được thay người chấm.*
-  - Bộ câu thử **17/26 câu còn là số liệu giả định** (`tu_viet`) → điểm 96,2% đo trên dữ liệu tự đặt, chưa chắc giữ được trên dữ liệu thật.
-- **Nếu có thêm 1 tuần:** (a) lấy tin tức thật qua API công khai + chấm độ tin xấu; (b) thu thêm câu từ người dùng ngoài nhóm để bộ 26 câu không còn phần lớn số liệu tự đặt; (c) chạy 2 lượt nữa để đo **độ ổn định** (cùng bộ câu, khác prompt/đường dẫn API) — hiện có **2 lượt hợp lệ trên bộ 26 câu** (lượt 2: 25/26 · lượt 4: 26/26) nhưng chỉ **1 cấu hình cuối** (sau khi sửa timeout) nên chưa đo được độ lặp lại của *cùng một cấu hình*.
+  - Bộ câu thử **17/26 câu còn là số liệu tự viết** (`tu_viet`) → lượt 5 đạt 100% trên bộ nội bộ này, chưa chắc giữ được trên dữ liệu thật hoặc các lần chạy khác.
+- **Nếu có thêm 1 tuần:** (a) lấy tin tức thật qua API công khai + chấm độ tin xấu; (b) thu thêm câu từ người dùng ngoài nhóm để bộ 26 câu không còn phần lớn số liệu tự đặt; (c) chạy thêm lượt trên cùng một cấu hình để đo **độ ổn định**. Lượt 2 và 4 là hai lượt hợp lệ cùng bộ 26 câu nhưng khác cấu hình; lượt 5 là model Gemini, không phải lần lặp cùng cấu hình nên không dùng để kết luận độ lặp lại.

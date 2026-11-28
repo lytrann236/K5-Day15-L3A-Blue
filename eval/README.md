@@ -51,9 +51,10 @@ Bộ chấm code (`eval/grade_run.py`) chỉ ghi 2 cột `pass` và `ghi_chu`; m
 | 2 | `run-2@20261128-041057` | `glm-5.2` | bộ 26 câu CP3; nối API thật (snapshot + lịch sử giá), thêm VaR95/MaxDD, 2 mẫu tấn công | 25/26 | 96,2% | ✓ |
 | 3 | `run-3@20261128-044628` | `glm-5.2` | bộ 26 câu CP3; sửa 3 nhóm lỗi lượt 2 (lý do dẫn số, nói đúng chiều cực đoan, cảnh báo ngưỡng có đơn vị) | 16/26 | 61,5% | ✗ **lỗi kỹ thuật — không tính** (10 câu `TimeoutError`) |
 | 4 | `run-4@20261128-051442` | `glm-5.2` | cùng cấu hình lượt 3 + sửa `codebase/ai.py` (timeout 60→180s, retry 3 lần cho lỗi tạm thời) | **26/26** | **100%** | ✓ |
+| 5 | `run-5@20261128-114755` | `gemini-3.5-flash-lite` | bộ 26 câu CP3; chạy model Gemini, 0 lỗi; metric `dan_so_dung` 21/21 câu có mức rủi ro | **26/26** | **100%** | ✓ |
 
 Lượt chạy lại vì lỗi kỹ thuật, lượt sau CP4: ghi thêm dòng, không sửa dòng cũ.
-Lượt 3 → 4: xem `eval/report.md` §3b (nguyên nhân + cách sửa). Lượt 4: **0 lỗi kỹ thuật**, metric `dan_so_dung` **20/20** câu có mức rủi ro.
+Lượt 3 → 4: xem `eval/report.md` §3b (nguyên nhân + cách sửa). Lượt 4: **0 lỗi kỹ thuật**, metric `dan_so_dung` **20/20** câu có mức rủi ro. Lượt 5 cũng **0 lỗi kỹ thuật**, metric `dan_so_dung` **21/21** câu có mức rủi ro. Lượt 2–4 dùng glm-5.2, lượt 5 dùng Gemini nên không xem đây là so sánh trực tiếp giữa hai model.
 
 ## 6. Lỗi chính
 
