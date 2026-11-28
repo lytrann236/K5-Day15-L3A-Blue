@@ -87,7 +87,7 @@ Nhóm dùng stack khác (Node, Streamlit, notebook…): sửa hàm `run_app()` t
 | Dữ liệu thị trường (giá 24h, Fear & Greed, funding, nến 30 ngày) | **Thật** | Gọi API công khai bằng `urllib` (Binance + Alternative.me) khi câu **không** có mục "Dữ liệu:"; dữ liệu trong câu luôn được ưu tiên — xem `codebase/tools.py` |
 | Công cụ định lượng (VaR 95% 1 ngày, Max drawdown 30 ngày) | **Thật** | Tính bằng code từ nến Binance; là **số phụ** trong lý do, không đổi mức rủi ro (7 cờ giữ nguyên từ CP2) |
 | Bộ câu thử 26 câu | **Giả định một phần** | 9/26 câu có nguồn thật (`nguoi_dung` 6 · `data_that` 3), 17/26 là `tu_viet` — ghi rõ trong `data/DATA_CARD.md` |
-| Số người dùng trong bảng chi phí | **Ước tính** | 3 kịch bản 300/700/1.000 người, nguồn ghi trong `cost/personas.yaml`; chi phí đo trên lượt mô phỏng thật |
+| Số người dùng trong bảng chi phí | **Ước tính** | 3 kịch bản 50.000/200.000/1.000.000 người, nguồn công khai ghi trong `cost/personas.yaml` (17 triệu người Việt sở hữu tiền mã hóa — Vietstock 31/07/2025); chi phí đo trên lượt mô phỏng thật |
 
 ## Dùng AI vào việc gì
 

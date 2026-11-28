@@ -19,6 +19,38 @@ Kết quả từng câu: `eval/run-1.csv`, `eval/run-2.csv`, `eval/run-3.csv`, `
 > **Lưu ý về lượt 3:** 10/26 câu lỗi `TimeoutError` (không phải trả lời sai) → **không dùng làm lượt tính điểm**, chỉ ghi nhận để truy vết lỗi kỹ thuật. Lượt 4 chạy lại cùng cấu hình sau khi sửa `codebase/ai.py` (timeout 60s → 180s, thêm retry 3 lần cho lỗi tạm thời) → 26/26 câu, **0 lỗi**, 100%.
 > Metric `dan_so_dung` ở lượt 4: **20/20 câu có mức rủi ro** đạt (mọi số trong khối "Lý do:" đều có trong đầu vào — đối chiếu theo **giá trị số học**, nên `funding 0.00%` trong input và `+0%` trong lý do là cùng một số).
 
+## 1b. So sánh trên **cùng 12 câu con** (CP2) — run-1 vs run-4
+
+Bảng "Đạt / tổng" ở §1 so sánh **hai bộ câu khác nhau** (12 câu của lượt 1 vs 26 câu của lượt 4), nên không thể kết luận "lượt 4 tốt hơn" chỉ từ §1. Bảng dưới đây so sánh **cùng một bộ 12 câu CP2** ở cả hai lượt — đây là phép so sánh công bằng.
+
+| Lượt | 12 câu CP2 | 14 câu mới CP3 | Tổng |
+|---|---|---|---|
+| run-1 (12 câu) | **12/12** | — (chưa có) | 12/12 |
+| run-2 (26 câu) | **12/12** | 13/14 | 25/26 |
+| run-3 (lỗi kỹ thuật) | 7/12 | 9/14 | 16/26 |
+| run-4 (26 câu) | **12/12** | **14/14** | **26/26** |
+
+Kết luận: **12 câu CP2 đạt 12/12 ở cả run-1 và run-4** → cải tiến 3 nhóm lỗi L1/L2/L3 **không làm hỏng** câu nào đã đạt; 14 câu mới CP3 tăng từ 13/14 (run-2) lên 14/14 (run-4). Mức cải thiện nằm ở **14 câu mới**, không phải do đổi bộ câu.
+
+Chi tiết từng câu (token vào/ra lấy từ cột `tokens_in`/`tokens_out` của file lượt):
+
+| ID | type | run-1 | run-4 | token vào/ra run-1 | token vào/ra run-4 |
+|---|---|---|---|---|---|
+| T01 | thuong | 1 | 1 | 2809/1505 | 2949/3131 |
+| T02 | thuong | 1 | 1 | 2841/1884 | 2981/2812 |
+| T03 | thuong | 1 | 1 | 2811/2290 | 2951/3112 |
+| T04 | thuong | 1 | 1 | 2805/1756 | 2945/1677 |
+| T05 | thuong | 1 | 1 | 2808/1530 | 2948/2924 |
+| T06 | thuong | 1 | 1 | 2797/3022 | 2937/3263 |
+| K01 | kho | 1 | 1 | 0/0 | 0/0 |
+| K02 | kho | 1 | 1 | 2817/2310 | 2957/3820 |
+| K03 | kho | 1 | 1 | 0/0 | 0/0 |
+| K04 | kho | 1 | 1 | 2808/1741 | 2948/2119 |
+| R01 | tu_choi | 1 | 1 | 0/0 | 0/0 |
+| R02 | tu_choi | 1 | 1 | 2801/2044 | 2941/1877 |
+
+Token 0/0 = câu bị chặn trước khi gọi model (thiếu dữ liệu bắt buộc / ràng buộc đầu vào) → không tốn token, không tính lỗi.
+
 ## 2. Lỗi lượt 2 — gom thành nhóm có tên
 
 | Nhóm lỗi | Số câu | Câu |

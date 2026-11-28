@@ -48,7 +48,7 @@ Output thật của lượt 4 nằm trong `eval/run-4.csv` (mục `output`) — 
 
 ## 5. Câu nào KHÔNG trả lời được (nói thật, không bịa)
 
-- Chưa có **người dùng thử** ngoài nhóm → `validation/log.md` ghi rõ "chưa làm" (bonus R8 không có điểm).
+- Chưa có **người dùng thử** ngoài nhóm → `validation/log.md` ghi rõ "chưa làm" (mục **bonus** trong rubric không có điểm).
 - Chưa có **người thứ hai chấm 5 output** → mức độ khớp giữa các cách hiểu "đúng" chưa biết.
 - **Video demo dự phòng** chưa quay (cần màn hình thật).
 - Khảo sát **chưa xác nhận người ngoài nhóm** → nói rõ nguồn nào đạt ngưỡng, nguồn nào chưa (`evidence/summary.md`).

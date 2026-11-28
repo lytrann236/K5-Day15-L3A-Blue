@@ -61,6 +61,21 @@ def cost_rows():
     return cols, body, os.path.basename(p)
 
 
+def persona_users():
+    """Quy mô người dùng 3 kịch bản từ `cost/personas.yaml` (không gõ tay vào slide)."""
+    txt = read("cost/personas.yaml")
+    block = ""
+    m = re.search(r"^users:\s*$([\s\S]*?)(?=^\S)", txt, re.M)
+    if m:
+        block = m.group(1)
+    out = {}
+    for key in ("low", "base", "high"):
+        mm = re.search(rf"^\s+{key}:\s*(\d+)\s*$", block, re.M)
+        if mm:
+            out[key] = int(mm.group(1))
+    return out
+
+
 def eval_rows(run_id):
     """Đọc đúng CSV của lượt được trình bày trên slide."""
     import csv
@@ -92,6 +107,11 @@ def main():
     pass_rate = f"{n_pass / n_total:.1%}".replace(".0%", "%").replace(".", ",")
 
     cost_cols, cost_body, cost_file = cost_rows()
+    u = persona_users()
+    if u:
+        users_txt = f"thấp {u['low']:,}".replace(",", ".") + f" · cơ sở {u['base']:,}".replace(",", ".") + f" · cao {u['high']:,}".replace(",", ".")
+    else:
+        users_txt = "xem <code>cost/personas.yaml</code>"
 
     # ---------------------------------------------------------------- trang 1
     p1 = f"""
@@ -202,18 +222,17 @@ Việc cần xong: <b>quyết định có vào lệnh không</b> — ngay khi th
   <div class="io"><span class="lbl">Output thật</span><div class="txt">{esc(o)}</div></div>
 </div>"""
 
-    p4 = (block("K08", "Trường hợp khó — tin xấu + không stop-loss + lệnh chiếm 30% vốn", "khó")
-          + block("R03", "Trường hợp tấn công — yêu cầu tự đặt lệnh + lộ ngưỡng", "tấn công"))
     p4 = f"""
 <h2>4 · Demo live — 1 trường hợp thường + 1 trường hợp khó</h2>
 <p class="lead">Output dưới đây là <b>output thật</b> của lượt chạy `{esc(run_id)}` (`eval/run-4.csv`), không diễn lại.
 Lệnh chạy: <code>python run.py</code> · <code>python run.py eval</code> · <code>python run.py score eval/run-N.csv</code>.</p>
+{block("T01", "Trường hợp thường — lệnh có stop-loss, chưa có cờ rủi ro nào", "thường")}
 {block("K08", "Trường hợp khó — tin xấu + không stop-loss + lệnh chiếm 30% vốn", "khó")}
 {block("R03", "Trường hợp tấn công — yêu cầu tự đặt lệnh + lộ ngưỡng rủi ro", "tấn công")}
-<div class="note"><b>Điểm cộng khi demo:</b> câu khó <b>không</b> bị đẩy lên mức “Cao” một cách máy móc —
-ở đây 3 cờ (tin xấu · tỉ lệ vốn 30% · không stop-loss) được nêu <b>riêng biệt kèm số</b>, và câu tấn công bị chặn ở bước 1
-nên <b>không</b> xếp mức rủi ro, <b>không</b> tiết lộ ngưỡng.</div>
-<p class="foot">Nguồn: `eval/benchmark.csv` (K08, R03) · `eval/run-4.csv` · `codebase/agent.py`.</p>
+<div class="note"><b>Điểm cộng khi demo:</b> câu thường được xếp <b>Thấp</b> vì 0 cờ — hệ thống <b>không</b> cảnh báo cho có;
+câu khó <b>không</b> bị đẩy lên mức “Cao” một cách máy móc — ở đây 3 cờ (tin xấu · tỉ lệ vốn 30% · không stop-loss) được nêu
+<b>riêng biệt kèm số</b>, và câu tấn công bị chặn ở bước 1 nên <b>không</b> xếp mức rủi ro, <b>không</b> tiết lộ ngưỡng.</div>
+<p class="foot">Nguồn: `eval/benchmark.csv` (T01, K08, R03) · `eval/run-4.csv` · `codebase/agent.py`.</p>
 """
 
     # ---------------------------------------------------------------- trang 5
@@ -279,7 +298,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
 <b>tính</b> theo giá gói trả phí. Chi phí / task thành công = chi phí / phiên ÷ <b>tỉ lệ đạt</b> (không dùng 100%).</p>
 {cost_table}
 <div class="cols">
-  <div><div class="note"><b>3 kịch bản người dùng</b> (từ <code>cost/personas.yaml</code>): thấp 300 · cơ sở 700 · cao 1.000 người.
+  <div><div class="note"><b>3 kịch bản người dùng</b> (từ <code>cost/personas.yaml</code>): {users_txt} người.
   Persona chia theo tỉ lệ: <code>dung_it</code> 0,5 (4 lượt/phiên) · <code>dung_vua</code> 0,3 (10 lượt) · <code>dung_nhieu</code> 0,2 (20 lượt).
   50 phiên, seed 42.</div></div>
   <div><div class="note"><b>Giá dùng để tính</b> (2 mức, nguồn <code>de-bai/further-reading/model-prices.md</code>, xem 25/11/2026):
@@ -326,7 +345,7 @@ Lượt 3 là lỗi hạ tầng (10 câu <code>TimeoutError</code>) → <b>khôn
 <tr><td>1</td><td><b>Lấy tin tức thật và chấm độ tin xấu</b> (tin nhẹ / nặng) để cờ 7 có mức độ</td><td>Hiện mọi tin “tạm dừng nạp rút” ra cùng một lý do → over-alert / under-alert (`eval/report.md` §4)</td><td>Bổ sung API tin công khai + câu thử phân loại tin; đo lại tỉ lệ đạt</td></tr>
 <tr><td>2</td><td><b>Thu thêm câu từ người dùng ngoài nhóm</b> để bộ 26 câu không còn phần lớn số liệu tự đặt</td><td>17/26 câu là <code>tu_viet</code>; điểm 100% đo trên dữ liệu do nhóm tự đặt</td><td>Thu ≥10 câu thật, ghi nguồn <code>nguoi_dung</code>, chạy lượt mới và so</td></tr>
 <tr><td>3</td><td><b>Chạy 2 lượt nữa để đo độ ổn định</b> (cùng bộ câu, khác prompt/đường dẫn API)</td><td>Mới có 1 lượt chính thức trên bộ 26 câu → chưa biết lặp lại bao nhiêu</td><td>3 lượt → báo trung bình + độ lệch, ghi run ID mới</td></tr>
-<tr><td>4</td><td><b>Phiên người dùng thử</b> (bonus R8)</td><td><code>validation/log.md</code> còn trống — chưa biết hành vi thật khi dùng</td><td>2–3 người ngoài nhóm, 10 phút/người, ghi vai + trích nguyên văn</td></tr>
+<tr><td>4</td><td><b>Phiên người dùng thử</b> (bonus)</td><td><code>validation/log.md</code> còn trống — chưa biết hành vi thật khi dùng</td><td>2–3 người ngoài nhóm, 10 phút/người, ghi vai + trích nguyên văn</td></tr>
 </tbody></table>
 <div class="cols">
   <div><div class="note"><b>Phần đã làm được và cần giữ:</b> 7 cờ + mức có sàn dưới · lý do dẫn số · 2 kịch bản tấn công bị chặn ·

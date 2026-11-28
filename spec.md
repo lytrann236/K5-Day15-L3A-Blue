@@ -142,7 +142,7 @@ flowchart LR
 
 ## §10. Phân công & changelog
 - Phân công có tên: Trần Thị Lý — spec, kiến trúc, chuẩn đạt, nộp checkpoint · Đỗ Hoàng Minh — bộ câu thử + metric · Nguyễn Thuỳ Dương — bằng chứng pain · Trần Việt Tiến — bản chạy thử + nối model thật
-- Dùng AI vào việc gì (chi tiết `docs/ai-usage.md`): Claude hỗ trợ thiết kế, code và bộ câu thử theo khai báo của nhóm. Dương dùng ChatGPT/Codex hỗ trợ trích xuất khảo sát, tạo log ẩn danh và biên soạn bằng chứng từ dữ liệu/lời kể do Dương cung cấp; Dương xác nhận thông tin phỏng vấn thực tế và người tham gia ngoài nhóm.
+- Dùng AI vào việc gì (chi tiết `docs/ai-usage.md`): **Claude (coding agent)** hỗ trợ thiết kế, viết/sửa code bản chạy thử (`codebase/ai.py`, `tools.py`, `agent.py`), soạn bộ câu thử + bộ chấm (`eval/`), đào data và dựng slide/tài liệu; **Dương dùng ChatGPT/Codex** hỗ trợ trích xuất khảo sát, tạo log ẩn danh và biên soạn bằng chứng từ dữ liệu/lời kể do Dương cung cấp. Mô hình `glm-5.2` chạy ở bước quyết định trung tâm (xếp mức rủi ro + viết lý do dẫn số). Mỗi phần AI sinh ra đều do thành viên phụ trách **đọc lại và kiểm chứng bằng lệnh thật** (`python run.py check`, `python -m unittest discover -s tests`, `python run.py score eval/run-N.csv`); Dương xác nhận thông tin phỏng vấn thực tế và người tham gia ngoài nhóm. **Không** dùng AI để chấm điểm, bịa người phỏng vấn / số liệu, hay sửa kết quả các lượt đã chạy.
 - Nhật ký thay đổi — **mọi thay đổi sau CP2 19:30 Thứ Sáu 27/11 phải có dòng ở đây**:
 
 **CP2 → CP4**
